@@ -3,7 +3,9 @@
 // Net worth only: where both exist the 85+ figure is typically 6% lower than the 75–84 one and 12% lower
 // than the 65–74 one, while other measures differ far more by age (85+ median income runs about a quarter
 // lower), so they aren't filled.
-const AGE_FILL = {median_net_worth: {'85+': ['75-84', '65-74']}};
+// Each stand-in names the age group and the factor its figure is multiplied by. The 65–74 figure is lowered
+// 12%, the typical gap, so it reads like an 85+ figure; the 75–84 figure is used as is.
+const AGE_FILL = {median_net_worth: {'85+': [{age: '75-84', factor: 1}, {age: '65-74', factor: 0.88}]}};
 
 dash.loader('metrics', {
   description: 'The file stores each row as a list in column order to keep it small; this turns each list back into a row with named columns.',
@@ -216,7 +218,7 @@ dash.calc('reach', {
 
 dash.calc('market', {
   title: 'Fit score by county',
-  description: 'Each county’s percentile against all US counties on every factor in the mix your answers set, and the weighted average of those percentiles as a 0–100 fit score. A county needs data on every High (3×) factor, and on at least two-thirds of the weight overall, to get a score. For ages 85+, median net worth uses the 75–84 figure where Urban has no 85+ one, and the 65–74 figure where it has neither (f_ columns name the age group used).',
+  description: 'Each county’s percentile against all US counties on every factor in the mix your answers set, and the weighted average of those percentiles as a 0–100 fit score. A county needs data on every High (3×) factor, and on at least two-thirds of the weight overall, to get a score. For ages 85+, median net worth uses the 75–84 figure where Urban has no 85+ one, and the 65–74 figure lowered 12% where it has neither (f_ columns name the age group used).',
   inputs: ['factors', 'reach', 'metrics'],
   fn: (factors, reach, metrics) => {
     const p = dash.params();
@@ -237,18 +239,18 @@ dash.calc('market', {
     // Stand-in age groups for a factor and age, in the order they are tried (see AGE_FILL).
     const fillOf = (id, age) => (AGE_FILL[id] || {})[age] || [];
     const ages = new Set([nwAge, ...used.map((it) => it.age)]);
-    [...ages].forEach((a) => Object.keys(AGE_FILL).forEach((id) => fillOf(id, a).forEach((alt) => ages.add(alt))));
+    [...ages].forEach((a) => Object.keys(AGE_FILL).forEach((id) => fillOf(id, a).forEach((alt) => ages.add(alt.age))));
     const urban = new Map();
     for (const r of metrics) if (ages.has(r.age)) urban.set(r.geoid + '|' + r.age, r);
     const shown = (v, unit) => (v == null ? null : unit === 'share' ? Math.round(v * 1000) / 10 : unit === 'per1000days' ? Math.round(v * 100) / 100 : Math.round(v));
     const key = (it) => it.id + (it.age !== 'All' ? '_' + it.age.replace('+', 'plus').replace(/[^0-9a-z]/gi, '_') : '');
-    const urbanVal = (id, age, geoid, unit) => { const r = urban.get(geoid + '|' + age); return r && r[id] != null ? shown(r[id], unit) : null; };
+    const urbanVal = (id, age, geoid, unit, factor = 1) => { const r = urban.get(geoid + '|' + age); return r && r[id] != null ? shown(r[id] * factor, unit) : null; };
     // Urban's figure for the age group, or the first stand-in age group that has one.
     // {v, filled}: filled names the stand-in age group used, or is false when none was.
     const urbanFilled = (id, age, geoid, unit) => {
       const v = urbanVal(id, age, geoid, unit);
       if (v != null) return {v, filled: false};
-      for (const alt of fillOf(id, age)) { const w = urbanVal(id, alt, geoid, unit); if (w != null) return {v: w, filled: alt}; }
+      for (const alt of fillOf(id, age)) { const w = urbanVal(id, alt.age, geoid, unit, alt.factor); if (w != null) return {v: w, filled: alt.age}; }
       return {v: null, filled: false};
     };
     const valueOf = (it, c) => {
@@ -607,8 +609,14 @@ window.AX = (() => {
     showTip, interact, shapesById, shapeMap, parseMix, mixString, mixItems, mixKey, aud, ageText, answers, urbanAge, surveyMix, changed, factorName,
     selectedGeoid, marketLines, search: '', mlarge: false,
     // Stand-in age groups for a factor and age, in the order they are tried; empty when there are none.
-    fillAges: (id, age) => (AGE_FILL[id] || {})[age] || [],
+    fillAges: (id, age) => ((AGE_FILL[id] || {})[age] || []).map((s) => s.age),
+    // How a stand-in figure is described, for example "ages 65–74 figure less 12%".
+    fillLabel: (id, age, used) => {
+      const s = ((AGE_FILL[id] || {})[age] || []).find((x) => x.age === used);
+      const cut = s ? Math.round((1 - s.factor) * 100) : 0;
+      return `ages ${ageText(used)} figure` + (cut > 0 ? ` less ${cut}%` : '');
+    },
     // Mark shown beside a stand-in figure: * for the first stand-in age group, † for the next.
-    fillMark: (id, age, used) => ['*', '†'][Math.max(0, ((AGE_FILL[id] || {})[age] || []).indexOf(used))] || '*',
+    fillMark: (id, age, used) => ['*', '†'][Math.max(0, ((AGE_FILL[id] || {})[age] || []).findIndex((s) => s.age === used))] || '*',
   };
 })();

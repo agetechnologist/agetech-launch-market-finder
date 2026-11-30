@@ -100,7 +100,7 @@ dash.draw('score-bullets', (ul) => {
     meta.className = 'lm-score-meta';
     const alt = AX.fillAges(it.id, it.age);
     meta.textContent = `: ${share.get(it)}% of score \u00b7 ${AX.WEIGHT[it.weight]} \u00b7 ${it.low ? 'less is better' : 'more is better'}`
-      + (alt.length ? ` \u00b7 ${alt.map(AX.ageText).join(' or ')} figure where Urban has no ${AX.ageText(it.age)} one` : '');
+      + (alt.length ? ` \u00b7 ${alt.map((a) => AX.fillLabel(it.id, it.age, a).replace(/^ages /, '')).join(' or ')} where Urban has no ${AX.ageText(it.age)} one` : '');
     li.append(AX.mark('b', AX.factorName(f, it), 'factors', 'label', 'id=' + f.id), meta);
     return li;
   }));
@@ -369,7 +369,7 @@ dash.draw('profile', (el) => {
     [`Residents ${a} per square mile`, AX.density(r.per_sqmi), 'per_sqmi'],
     [`Growth in residents ${a} since 2020`, AX.pctText(r.growth), 'growth'],
     ['Population', AX.num(r.population), 'population'],
-    [`Median net worth, ${AX.ageLabel(nwAge).toLowerCase()}`, r.median_net_worth == null ? 'no data' : '$' + AX.num(r.median_net_worth) + (r.median_net_worth_filled ? ` (ages ${AX.ageText(r.median_net_worth_filled)})` : ''), 'median_net_worth'],
+    [`Median net worth, ${AX.ageLabel(nwAge).toLowerCase()}`, r.median_net_worth == null ? 'no data' : '$' + AX.num(r.median_net_worth) + (r.median_net_worth_filled ? ` (${AX.fillLabel('median_net_worth', nwAge, r.median_net_worth_filled)})` : ''), 'median_net_worth'],
   ].forEach(([label, text, field]) => {
     const d = document.createElement('div');
     const dt = document.createElement('dt');
@@ -415,7 +415,7 @@ dash.draw('profile', (el) => {
     track.append(bar);
     const meta = document.createElement('div');
     meta.className = 'lm-fx-meta';
-    meta.append(v == null ? 'No data' : AX.mark('span', AX.fmt(v, f), 'market', 'v_' + k, where), (AX.UNIT[f.unit] || '') + (r['f_' + k] ? ` (ages ${AX.ageText(r['f_' + k])}, as Urban has no ${AX.ageText(it.age)} figure here)` : '') + ` · ${it.low ? 'less is better' : 'more is better'} · ${share.get(it)}% of the score`);
+    meta.append(v == null ? 'No data' : AX.mark('span', AX.fmt(v, f), 'market', 'v_' + k, where), (AX.UNIT[f.unit] || '') + (r['f_' + k] ? ` (${AX.fillLabel(it.id, it.age, r['f_' + k])}, as Urban has no ${AX.ageText(it.age)} figure here)` : '') + ` · ${it.low ? 'less is better' : 'more is better'} · ${share.get(it)}% of the score`);
     fx.append(top, track, meta);
     list.append(fx);
   });
@@ -435,7 +435,7 @@ const marketColumns = () => {
     return {field: 'v_' + AX.mixKey(it), pts: 'p_' + AX.mixKey(it), share: share.get(it), factor: f,
       // fill: the row field naming the stand-in age group used, if this factor has stand-ins; mark: its symbol.
       fill: AX.fillAges(it.id, it.age).length ? 'f_' + AX.mixKey(it) : null, fillAges: AX.fillAges(it.id, it.age),
-      mark: (used) => AX.fillMark(it.id, it.age, used),
+      mark: (used) => AX.fillMark(it.id, it.age, used), fillLabel: (used) => AX.fillLabel(it.id, it.age, used),
       name: AX.factorName(f, it) + (it.low ? ' (less is better)' : ''),
       label: `${AX.factorName(f, it)}${it.low ? ' (less is better)' : ''} (${share.get(it)}%)`, fmt: (v) => (v == null ? '' : AX.fmt(v, f)), num: true};
   });
@@ -443,7 +443,7 @@ const marketColumns = () => {
   const fixed = [
     has('population', 'All') ? null : {field: 'population', label: 'Population', fmt: (v) => (v == null ? '' : AX.num(v)), num: true},
     has('residents', a) ? null : {field: 'residents', label: `Residents ${AX.ageText(a)}`, fmt: (v) => (v == null ? '' : AX.num(v)), num: true},
-    has('median_net_worth', nwAge) ? null : {field: 'median_net_worth', fill: AX.fillAges('median_net_worth', nwAge).length ? 'median_net_worth_filled' : null, fillAges: AX.fillAges('median_net_worth', nwAge), mark: (used) => AX.fillMark('median_net_worth', nwAge, used), label: `Median net worth, ${AX.ageLabel(nwAge).toLowerCase()}`, fmt: (v) => (v == null ? '' : '$' + AX.num(v)), num: true},
+    has('median_net_worth', nwAge) ? null : {field: 'median_net_worth', fill: AX.fillAges('median_net_worth', nwAge).length ? 'median_net_worth_filled' : null, fillAges: AX.fillAges('median_net_worth', nwAge), mark: (used) => AX.fillMark('median_net_worth', nwAge, used), fillLabel: (used) => AX.fillLabel('median_net_worth', nwAge, used), label: `Median net worth, ${AX.ageLabel(nwAge).toLowerCase()}`, fmt: (v) => (v == null ? '' : '$' + AX.num(v)), num: true},
   ].filter(Boolean);
   return [
     {field: 'rank', label: 'Rank', fmt: (v) => AX.num(v), num: true},
@@ -470,13 +470,13 @@ const rankingCsv = () => {
   marketColumns().forEach((c) => {
     if (c.factor) {
       head.push(`${c.name} [${c.share}% of score] value${unitNote(c.factor)}`); get.push((d) => d[c.field]);
-      if (c.fill) { head.push(`${c.name}: stand-in age group used`); get.push((d) => (d[c.fill] ? 'ages ' + AX.ageText(d[c.fill]) : '')); }
+      if (c.fill) { head.push(`${c.name}: stand-in figure used`); get.push((d) => (d[c.fill] ? c.fillLabel(d[c.fill]) : '')); }
       head.push(`${c.name} [${c.share}% of score] points (0-100)`); get.push((d) => d[c.pts]);
     } else if (c.field === 'state') {
       head.push('State', 'County FIPS code'); get.push((d) => d.state, (d) => d.geoid);
     } else if (c.field === 'median_net_worth') {
       head.push(c.label + ' ($)'); get.push((d) => d[c.field]);
-      if (c.fill) { head.push(`${c.label}: stand-in age group used`); get.push((d) => (d[c.fill] ? 'ages ' + AX.ageText(d[c.fill]) : '')); }
+      if (c.fill) { head.push(`${c.label}: stand-in figure used`); get.push((d) => (d[c.fill] ? c.fillLabel(d[c.fill]) : '')); }
     } else {
       head.push(c.label); get.push((d) => d[c.field]);
     }
@@ -514,8 +514,9 @@ const rankingCsv = () => {
 dash.draw('fill-note', (el) => {
   const alt = marketColumns().find((c) => c.fill);
   if (!alt) { el.textContent = ''; return; }
-  const marks = alt.fillAges.map((a) => `${alt.mark(a)} Ages ${AX.ageText(a)} figure.`).join(' ');
-  el.textContent = `${marks} Urban reports 85+ median net worth for only 357 counties, so the 75–84 figure stands in elsewhere, and the 65–74 figure where a county has neither.`;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const marks = alt.fillAges.map((a) => `${alt.mark(a)} ${cap(alt.fillLabel(a))}.`).join(' ');
+  el.textContent = `${marks} Urban reports 85+ median net worth for only 357 counties, so the 75–84 figure stands in elsewhere, and the 65–74 figure, lowered 12% to match the typical gap, where a county has neither.`;
 });
 
 dash.draw('market-head', (thead) => {
@@ -570,7 +571,8 @@ dash.draw('market-body', (tb) => {
         const mk = document.createElement('span');
         mk.className = 'lm-fill-mark';
         mk.textContent = c.mark(d[c.fill]);
-        mk.title = `Ages ${AX.ageText(d[c.fill])} figure: Urban has no figure for this county's older group`;
+        const label = c.fillLabel(d[c.fill]);
+        mk.title = `${label.charAt(0).toUpperCase() + label.slice(1)}: Urban has no figure for this county's older group`;
         td.append(mk);
       }
       if (c.pts && d[c.pts] != null) {
