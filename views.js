@@ -10,7 +10,18 @@
     });
     if (link) dash.setLink(id);
   };
-  document.querySelectorAll('.lm-tab').forEach((t) => t.addEventListener('click', () => show(t.getAttribute('aria-controls'), true)));
+  const tabs = Array.from(document.querySelectorAll('.lm-tab'));
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.getAttribute('aria-controls'), true)));
+  // Only the open tab is a Tab-key stop, so the arrow keys, Home and End move between tabs.
+  tabs.forEach((t, i) => t.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const n = tabs.length;
+    const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    show(tabs[to].getAttribute('aria-controls'), true);
+    tabs[to].focus();
+  }));
   const startTab = ['explore', 'about-data'].find((id) => location.hash === '#' + id);
   if (startTab) show(startTab, false);
   window.addEventListener('beforeprint', () => { document.querySelectorAll('.lm-panel').forEach((s) => { s.hidden = false; }); });
@@ -48,12 +59,44 @@
 document.querySelectorAll('#lm-show').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#results').forEach((r) => { r.hidden = false; });
   document.querySelectorAll('#reveal-row').forEach((r) => { r.hidden = true; });
+  // The button has just been hidden, so hand keyboard focus to the results heading instead of losing it.
+  const title = document.getElementById('score-title');
+  if (title) title.focus({preventScroll: true});
   const target = document.getElementById('score-step');
   if (target) target.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
 }));
 // Start loading the ranking and map data while the reader answers, so results show quickly.
 dash.onData(() => { dash.data('market_summary'); dash.data('county_shapes'); });
 window.addEventListener('beforeprint', () => { document.querySelectorAll('#results').forEach((r) => { r.hidden = false; }); });
+
+/* ---------- Loading notice and screen-reader status ---------- */
+// Where the ranking stands: 'loading' until every data file has arrived, then 'ok', or 'error' if one failed.
+const rankingState = () => {
+  const s = dash.data('market_summary');
+  return s.status === 'ok' && s.data && s.data[0] ? 'ok' : s.status === 'error' ? 'error' : 'loading';
+};
+const LOAD_FAILED = 'The county data didn\u2019t load. Check your connection and reload the page.';
+// Shown under the score box while the data is still downloading; empty (and so hidden) once it is in.
+dash.draw('load-note', (el) => {
+  const st = rankingState();
+  const msg = st === 'ok' ? '' : st === 'error' ? LOAD_FAILED : 'Loading county data. The ranking, map and table will appear in a moment.';
+  if (el.textContent !== msg) el.textContent = msg;
+});
+// Read out by screen readers once the results are on the page, and again when the filters change the count.
+dash.draw('load-status', (el) => {
+  const res = document.getElementById('results');
+  let msg = '';
+  if (res && !res.hidden) {
+    const st = rankingState();
+    if (st === 'loading') msg = 'Loading county data.';
+    else if (st === 'error') msg = LOAD_FAILED;
+    else {
+      const n = dash.data('market_summary').data[0].counties_ranked;
+      msg = n === 1 ? 'Showing results: 1 county ranked.' : `Showing results: ${AX.num(n)} counties ranked.`;
+    }
+  }
+  if (el.textContent !== msg) el.textContent = msg;
+});
 
 /* ---------- Launch market: controls ---------- */
 document.querySelectorAll('#lm-floor').forEach((s) => {
@@ -85,12 +128,16 @@ dash.draw('ranking-desc', (el) => {
   const shows = n != null && n <= TABLE_ROWS
     ? (n === 1 ? 'the one ranked county' : `all ${n} ranked counties by fit score`)
     : `the top ${TABLE_ROWS} by fit score`;
-  el.textContent = `The table shows ${shows}, with each factor\u2019s value.`;
+  el.textContent = n === 0 ? 'The table is empty because no county meets these filters.' : `The table shows ${shows}, with each factor\u2019s value.`;
 });
 
 dash.draw('state-select', (sel) => {
   const c = dash.data('counties');
-  if (c.status !== 'ok') { sel.replaceChildren(); return; }
+  if (c.status !== 'ok') {
+    const label = c.status === 'error' ? 'Unavailable' : 'Loading\u2026';
+    if (sel.options.length !== 1 || sel.options[0].text !== label) sel.replaceChildren(new Option(label, ''));
+    return;
+  }
   const states = Array.from(new Map(c.data.filter((r) => r.census_match).map((r) => [r.state, r.state_name])).entries())
     .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
   // Rebuild the list only when it changes, so a redraw never closes the dropdown while it's open.
@@ -102,6 +149,12 @@ dash.draw('state-select', (sel) => {
   const want = dash.params().state || '';
   if (sel.value !== want) sel.value = want;
   sel.onchange = () => dash.setParams({state: sel.value});
+});
+
+// How many factors "Add a factor" offers, counted from the list so the sentence can't go stale.
+dash.draw('factor-count', (el) => {
+  const fc = dash.data('factors');
+  if (fc.status === 'ok' && fc.data.length) el.textContent = String(fc.data.length);
 });
 
 dash.draw('score-bullets', (ul) => {
@@ -328,6 +381,15 @@ msNum('mk-n', 'counties_ranked', (v) => AX.num(v));
 msNum('mk-pct', 'pct_ranked', (v) => String(v));
 msNum('mk-total', 'total_counties', (v) => AX.num(v));
 msNum('mk-top50', 'top50_residents', (v) => AX.num(v));
+// The second tile covers the table's counties: the top 50, or every ranked county when a filter leaves fewer.
+const top50Words = (many, few) => (el) => {
+  const s = dash.data('market_summary');
+  const n = s.status === 'ok' && s.data && s.data[0] ? s.data[0].counties_ranked : null;
+  el.textContent = n == null || n >= TABLE_ROWS ? many : few(n);
+};
+dash.draw('mk-top50-label', top50Words(`the top ${TABLE_ROWS}`, (n) => (n === 1 ? 'the ranked county' : 'the ranked counties')));
+dash.draw('mk-top50-note', top50Words(`across the ${TABLE_ROWS} best-fitting counties`,
+  (n) => (n === 0 ? 'no county meets these filters' : n === 1 ? 'in the one ranked county' : `across all ${n} ranked counties`)));
 
 /* ---------- Launch market: map, profile, scatter, table ---------- */
 const SCORE_BANDS = [[0, 'Under 20'], [1, '20 to 39'], [2, '40 to 59'], [3, '60 to 79'], [4, '80 or more']];
