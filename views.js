@@ -74,7 +74,7 @@ dash.draw('ranking-title', (el) => {
 });
 // How many counties the ranking table shows.
 const TABLE_ROWS = 50;
-// The line under the heading says which counties the table holds, and that the download has them all.
+// The line under the heading says which counties the table holds, and that the download has the same ones.
 dash.draw('ranking-desc', (el) => {
   const r = dash.data('ranked_market');
   const n = r.status === 'ok' && r.data ? r.data.length : null;
@@ -83,7 +83,7 @@ dash.draw('ranking-desc', (el) => {
     ? (n === 1 ? 'the one ranked county' : `all ${n} ranked counties by fit score`)
     : `the top ${TABLE_ROWS} by fit score`;
   el.textContent = `The table shows ${shows}, with each factor\u2019s value.`
-    + (n != null && n > TABLE_ROWS ? ' The download has every ranked county.' : '');
+    + (n != null && n > TABLE_ROWS ? ` The download has the same ${TABLE_ROWS} counties.` : '');
 });
 
 dash.draw('state-select', (sel) => {
@@ -477,11 +477,11 @@ const marketColumns = () => {
 };
 
 /* ---------- Download the ranking as a CSV ---------- */
-// Every county in the current ranking, with each factor's value and points.
+// The counties shown in the table (the top TABLE_ROWS of the current ranking), with each factor's value and points.
 const rankingCsv = () => {
   const r = dash.data('ranked_market');
   if (r.status !== 'ok' || !r.data) return null;
-  const rows = r.data;
+  const rows = r.data.slice(0, TABLE_ROWS);
   const unitNote = (f) => (f.unit === 'usd' ? ' ($)' : f.unit === 'share' || f.unit === 'pct' ? ' (%)' : AX.UNIT[f.unit] ? ` (${AX.UNIT[f.unit].trim()})` : '');
   const head = [], get = [];
   marketColumns().forEach((c) => {
@@ -490,7 +490,8 @@ const rankingCsv = () => {
       if (c.fill) { head.push(`${c.name}: stand-in figure used`); get.push((d) => (d[c.fill] ? c.fillLabel(d[c.fill]) : '')); }
       head.push(`${c.name} [${c.share}% of score] points (0-100)`); get.push((d) => d[c.pts]);
     } else if (c.field === 'state') {
-      head.push('State', 'County FIPS code'); get.push((d) => d.state, (d) => d.geoid);
+      // The FIPS code is written without leading zeros (06001 becomes 6001).
+      head.push('State', 'County FIPS code'); get.push((d) => d.state, (d) => String(d.geoid).replace(/^0+(?=\d)/, ''));
     } else if (c.field === 'median_net_worth') {
       head.push(c.label + ' ($)'); get.push((d) => d[c.field]);
       if (c.fill) { head.push(`${c.label}: stand-in figure used`); get.push((d) => (d[c.fill] ? c.fillLabel(d[c.fill]) : '')); }
