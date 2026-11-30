@@ -60,9 +60,6 @@ document.querySelectorAll('#lm-floor').forEach((s) => {
   s.value = String(dash.params().mfloor ?? 1000);
   s.addEventListener('change', () => dash.setParams({mfloor: Number(s.value)}));
 });
-document.querySelectorAll('#lm-large').forEach((box) => {
-  box.addEventListener('change', () => { window.AX.mlarge = box.checked; dash.draw('market-body'); dash.draw('ranking-desc'); });
-});
 dash.draw('age-label', (el) => { el.textContent = AX.ageText(AX.aud()); });
 // The ranking's heading names the state when one is picked.
 dash.draw('ranking-title', (el) => {
@@ -75,17 +72,18 @@ dash.draw('ranking-title', (el) => {
   }
   el.textContent = 'Best-fitting counties' + (name ? ' in ' + (/^District/.test(name) ? 'the ' : '') + name : '');
 });
-// The line under the heading says which counties the table holds: the top 25, or the 100 largest.
+// How many counties the ranking table shows.
+const TABLE_ROWS = 50;
+// The line under the heading says which counties the table holds, and that the download has them all.
 dash.draw('ranking-desc', (el) => {
   const r = dash.data('ranked_market');
   const n = r.status === 'ok' && r.data ? r.data.length : null;
-  const cap = AX.mlarge ? 100 : 25;
   // With fewer ranked counties than the table holds (one state, say), it shows them all.
-  const shows = n != null && n <= cap
-    ? (n === 1 ? 'the one ranked county' : `all ${n} ranked counties, sorted by fit score`)
-    : AX.mlarge ? `the 100 counties with the most residents ${AX.ageText(AX.aud())}, sorted by fit score` : 'the top 25 by fit score';
-  el.textContent = `The table shows ${shows}, with each factor’s value.`
-    + ' Rank is the county’s place among all ranked counties, even when you show only the largest markets.';
+  const shows = n != null && n <= TABLE_ROWS
+    ? (n === 1 ? 'the one ranked county' : `all ${n} ranked counties by fit score`)
+    : `the top ${TABLE_ROWS} by fit score`;
+  el.textContent = `The table shows ${shows}, with each factor\u2019s value.`
+    + (n != null && n > TABLE_ROWS ? ' The download has every ranked county.' : '');
 });
 
 dash.draw('state-select', (sel) => {
@@ -327,7 +325,7 @@ msNum('mt-reach', 'top_within30', (v) => AX.num(v));
 msNum('mk-n', 'counties_ranked', (v) => AX.num(v));
 msNum('mk-pct', 'pct_ranked', (v) => String(v));
 msNum('mk-total', 'total_counties', (v) => AX.num(v));
-msNum('mk-top25', 'top25_residents', (v) => AX.num(v));
+msNum('mk-top50', 'top50_residents', (v) => AX.num(v));
 
 /* ---------- Launch market: map, profile, scatter, table ---------- */
 const SCORE_BANDS = [[0, 'Under 20'], [1, '20 to 39'], [2, '40 to 59'], [3, '60 to 79'], [4, '80 or more']];
@@ -479,15 +477,11 @@ const marketColumns = () => {
 };
 
 /* ---------- Download the ranking as a CSV ---------- */
-// Every county in the current ranking (or the 100 largest, when that box is checked), with each factor's value and points.
+// Every county in the current ranking, with each factor's value and points.
 const rankingCsv = () => {
   const r = dash.data('ranked_market');
   if (r.status !== 'ok' || !r.data) return null;
-  let rows = r.data;
-  if (AX.mlarge) {
-    const big = new Set(rows.slice().sort((x, y) => (y.residents || 0) - (x.residents || 0)).slice(0, 100).map((d) => d.geoid));
-    rows = rows.filter((d) => big.has(d.geoid));
-  }
+  const rows = r.data;
   const unitNote = (f) => (f.unit === 'usd' ? ' ($)' : f.unit === 'share' || f.unit === 'pct' ? ' (%)' : AX.UNIT[f.unit] ? ` (${AX.UNIT[f.unit].trim()})` : '');
   const head = [], get = [];
   marketColumns().forEach((c) => {
@@ -569,13 +563,7 @@ dash.draw('market-body', (tb) => {
   };
   if (r.status === 'error') { msg('The ranking couldn’t load its data. Reload the page to try again.'); return; }
   if (r.status !== 'ok' || !r.data) { tb.replaceChildren(); return; }
-  // With the toggle on, keep the 100 ranked counties with the most residents in the chosen age group, in fit order.
-  let pool = r.data;
-  if (AX.mlarge) {
-    const big = new Set(r.data.slice().sort((x, y) => (y.residents || 0) - (x.residents || 0)).slice(0, 100).map((d) => d.geoid));
-    pool = r.data.filter((d) => big.has(d.geoid));
-  }
-  const rows = pool.slice(0, AX.mlarge ? 100 : 25);
+  const rows = r.data.slice(0, TABLE_ROWS);
   if (!rows.length) { msg('No county meets these filters.'); return; }
   const g = AX.selectedGeoid(r.data);
   tb.replaceChildren(...rows.map((d) => {
