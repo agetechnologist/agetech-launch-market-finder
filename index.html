@@ -235,9 +235,6 @@ a { color: var(--accent); }
 .lm-survey { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--cds-gap-sm); align-items: stretch; }
 .lm-q { padding: var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: var(--color-panel); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lm-q[hidden] { display: none; }
-.lm-q-foot { margin: auto 0 0; padding-top: 6px; font-size: var(--cds-font-size-caption); line-height: 1.4; color: var(--color-fg-muted); }
-.lm-fn-mark { font-size: 0.75em; line-height: 0; margin-left: 1px; }
-.lm-fn-mark a { color: inherit; text-decoration: none; }
 .lm-q-title { margin: 0 0 2px; font-weight: var(--cds-font-weight-medium); line-height: 1.35; min-height: 2.7em; }
 
 .lm-opt { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; line-height: 1.35; }
@@ -348,11 +345,10 @@ a { color: var(--accent); }
       <h2 class="lm-step-title" id="survey-title">Tell us about your company</h2>
       <div class="lm-survey" id="survey">
         <div class="lm-q" id="q-pay" role="radiogroup" aria-labelledby="q-pay-title">
-          <p class="lm-q-title" id="q-pay-title">1. Who pays for your solution?<sup class="lm-fn-mark"><a href="#fn-medicaid" aria-label="Note about Medicaid">*</a></sup></p>
+          <p class="lm-q-title" id="q-pay-title">1. Who pays for your solution?</p>
           <label class="lm-opt"><input type="radio" name="pay" value="consumer" id="pay-consumer"><span>Older adults or their families</span></label>
           <label class="lm-opt"><input type="radio" name="pay" value="senior_living" id="pay-senior_living"><span>Senior living communities</span></label>
           <label class="lm-opt"><input type="radio" name="pay" value="medicare" id="pay-medicare"><span>Medicare</span></label>
-          <p class="lm-q-foot" id="fn-medicaid">* Medicaid isn't an option here because each state sets its own rules on who qualifies and what it pays for, and county data can't see that.</p>
         </div>
         <div class="lm-q" id="q-aud" role="radiogroup" aria-labelledby="q-aud-title">
           <p class="lm-q-title" id="q-aud-title">2. Who is it mainly for?</p>
