@@ -3,9 +3,9 @@
 // Net worth only: where both exist the 85+ figure is typically 6% lower than the 75–84 one and 12% lower
 // than the 65–74 one, while other measures differ far more by age (85+ median income runs about a quarter
 // lower), so they aren't filled.
-// Each stand-in names the age group and the factor its figure is multiplied by. The 65–74 figure is lowered
-// 12%, the typical gap, so it reads like an 85+ figure; the 75–84 figure is used as is.
-const AGE_FILL = {median_net_worth: {'85+': [{age: '75-84', factor: 1}, {age: '65-74', factor: 0.88}]}};
+// Each stand-in names the age group and the factor its figure is multiplied by. Each is lowered by its
+// typical gap so it reads like an 85+ figure: the 75–84 figure by 6% and the 65–74 figure by 12%.
+const AGE_FILL = {median_net_worth: {'85+': [{age: '75-84', factor: 0.94}, {age: '65-74', factor: 0.88}]}};
 
 dash.loader('metrics', {
   description: 'The file stores each row as a list in column order to keep it small; this turns each list back into a row with named columns.',
@@ -218,7 +218,7 @@ dash.calc('reach', {
 
 dash.calc('market', {
   title: 'Fit score by county',
-  description: 'Each county’s percentile against all US counties on every factor in the mix your answers set, and the weighted average of those percentiles as a 0–100 fit score. A county needs data on every High (3×) factor, and on at least two-thirds of the weight overall, to get a score. For ages 85+, median net worth uses the 75–84 figure where Urban has no 85+ one, and the 65–74 figure lowered 12% where it has neither (f_ columns name the age group used).',
+  description: 'Each county’s percentile against all US counties on every factor in the mix your answers set, and the weighted average of those percentiles as a 0–100 fit score. A county needs data on every High (3×) factor, and on at least two-thirds of the weight overall, to get a score. For ages 85+, median net worth uses the 75–84 figure lowered 6% where Urban has no 85+ one, and the 65–74 figure lowered 12% where it has neither (f_ columns name the age group used).',
   inputs: ['factors', 'reach', 'metrics'],
   fn: (factors, reach, metrics) => {
     const p = dash.params();

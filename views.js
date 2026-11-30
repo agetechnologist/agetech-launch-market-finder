@@ -516,7 +516,7 @@ dash.draw('fill-note', (el) => {
   if (!alt) { el.textContent = ''; return; }
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const marks = alt.fillAges.map((a) => `${alt.mark(a)} ${cap(alt.fillLabel(a))}.`).join(' ');
-  el.textContent = `${marks} Urban reports 85+ median net worth for only 357 counties, so the 75–84 figure stands in elsewhere, and the 65–74 figure, lowered 12% to match the typical gap, where a county has neither.`;
+  el.textContent = `${marks} Urban reports 85+ median net worth for only 357 counties, so the 75–84 figure stands in elsewhere, and the 65–74 figure where a county has neither. Each is lowered by its typical gap to the 85+ figure.`;
 });
 
 dash.draw('market-head', (thead) => {
