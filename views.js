@@ -490,8 +490,7 @@ const rankingCsv = () => {
       if (c.fill) { head.push(`${c.name}: stand-in figure used`); get.push((d) => (d[c.fill] ? c.fillLabel(d[c.fill]) : '')); }
       head.push(`${c.name} [${c.share}% of score] points (0-100)`); get.push((d) => d[c.pts]);
     } else if (c.field === 'state') {
-      // The FIPS code is written without leading zeros (06001 becomes 6001).
-      head.push('State', 'County FIPS code'); get.push((d) => d.state, (d) => String(d.geoid).replace(/^0+(?=\d)/, ''));
+      head.push('State', 'County FIPS code'); get.push((d) => d.state, (d) => d.geoid);
     } else if (c.field === 'median_net_worth') {
       head.push(c.label + ' ($)'); get.push((d) => d[c.field]);
       if (c.fill) { head.push(`${c.label}: stand-in figure used`); get.push((d) => (d[c.fill] ? c.fillLabel(d[c.fill]) : '')); }
