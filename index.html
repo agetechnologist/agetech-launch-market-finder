@@ -448,11 +448,11 @@ a { color: var(--accent); }
     <section class="ax-card" id="market-ranking-card">
       <div class="ax-card-head ax-card-head-row">
         <div>
-          <h2 id="market-ranking-title">Best-fitting counties</h2>
-          <p class="ax-desc">The table shows the top 25 by fit score, with each factor's value. The bar under a value shows its points. Rank is the county's place among all ranked counties, even when you show only the largest markets. Click a row to see why a county scores what it does.</p>
+          <h2 id="market-ranking-title" data-draw="ranking-title" data-source="counties">Best-fitting counties</h2>
+          <p class="ax-desc" data-draw="ranking-desc">The table shows the top 25 by fit score, with each factor’s value. Rank is the county’s place among all ranked counties, even when you show only the largest markets.</p>
         </div>
         <div class="lm-table-actions">
-          <label class="lm-opt lm-large" for="lm-large"><input type="checkbox" id="lm-large"><span><b>Only the 100 largest markets</b><small>the 100 counties with the most residents <span data-draw="age-label">—</span>, still sorted by fit score</small></span></label>
+          <label class="lm-opt lm-large" for="lm-large"><input type="checkbox" id="lm-large"><span><b>Show me the 100 largest markets</b><small>instead of the top 25: the 100 counties with the most residents <span data-draw="age-label">—</span>, sorted by fit score</small></span></label>
           <button type="button" class="lm-btn lm-btn-primary" id="lm-download">Download CSV</button>
           <p class="lm-download-msg" id="lm-download-msg" hidden>The download didn’t start. Try again, or get the data files from the <a href="https://github.com/agetechnologist/agetech-launch-market-finder/tree/main/data" target="_blank" rel="noopener">project’s GitHub repository</a>.</p>
         </div>
