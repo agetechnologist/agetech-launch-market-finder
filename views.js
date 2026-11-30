@@ -61,9 +61,32 @@ document.querySelectorAll('#lm-floor').forEach((s) => {
   s.addEventListener('change', () => dash.setParams({mfloor: Number(s.value)}));
 });
 document.querySelectorAll('#lm-large').forEach((box) => {
-  box.addEventListener('change', () => { window.AX.mlarge = box.checked; dash.draw('market-body'); });
+  box.addEventListener('change', () => { window.AX.mlarge = box.checked; dash.draw('market-body'); dash.draw('ranking-desc'); });
 });
 dash.draw('age-label', (el) => { el.textContent = AX.ageText(AX.aud()); });
+// The ranking's heading names the state when one is picked.
+dash.draw('ranking-title', (el) => {
+  const st = dash.params().state || '';
+  let name = '';
+  if (st) {
+    const c = dash.data('counties');
+    const row = c.status === 'ok' ? c.data.find((r) => r.state === st && r.state_name) : null;
+    name = row ? row.state_name : st;
+  }
+  el.textContent = 'Best-fitting counties' + (name ? ' in ' + (/^District/.test(name) ? 'the ' : '') + name : '');
+});
+// The line under the heading says which counties the table holds: the top 25, or the 100 largest.
+dash.draw('ranking-desc', (el) => {
+  const r = dash.data('ranked_market');
+  const n = r.status === 'ok' && r.data ? r.data.length : null;
+  const cap = AX.mlarge ? 100 : 25;
+  // With fewer ranked counties than the table holds (one state, say), it shows them all.
+  const shows = n != null && n <= cap
+    ? (n === 1 ? 'the one ranked county' : `all ${n} ranked counties, sorted by fit score`)
+    : AX.mlarge ? `the 100 counties with the most residents ${AX.ageText(AX.aud())}, sorted by fit score` : 'the top 25 by fit score';
+  el.textContent = `The table shows ${shows}, with each factor’s value.`
+    + ' Rank is the county’s place among all ranked counties, even when you show only the largest markets.';
+});
 
 dash.draw('state-select', (sel) => {
   const c = dash.data('counties');
