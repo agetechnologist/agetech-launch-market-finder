@@ -7,6 +7,7 @@ Data: Urban Institute, Metrics Data for the AARP-Urban Institute Aging Opportuni
 ## Files
 
 - `index.html`, `config.js`, `calcs.js`, `views.js` and `dash-runtime.js` are the page. Edit them directly; there is no separate build step for the page.
+- Whenever you change one of those four `.js` files, raise the number after `?v=` on all four script tags in `index.html` (for example `views.js?v=8` to `views.js?v=9`). Browsers keep each file for about ten minutes, and the number makes a returning visitor's browser fetch the scripts that match the page instead of pairing a new page with an old script.
 - `vendor/d3.min.js` is the d3 charting library, version 7.9.0, copied unchanged from the official npm package (`d3@7.9.0`, `dist/d3.min.js`). Its license is in `vendor/d3.LICENSE`. To update d3, replace this file with the same file from a newer release.
 - `data/` holds the files the page loads.
 - `tools/build_explorer_data.py` rebuilds everything in `data/` from the raw Census, CMS, USDA and Urban Institute files listed at the top of the script. Each data file also carries a copy of this script in its metadata.

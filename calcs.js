@@ -318,7 +318,7 @@ dash.calc('ranked_market', {
 
 dash.calc('market_summary', {
   title: 'Ranking summary',
-  description: 'The best-fitting county, how many counties are ranked and what share of all US counties that is, and residents in the chosen age group across the top 25.',
+  description: 'The best-fitting county, how many counties are ranked and what share of all US counties that is, and residents in the chosen age group across the top 50.',
   inputs: ['ranked_market', 'market'],
   fn: (ranked_market, market) => {
     const top = ranked_market[0];
@@ -326,7 +326,7 @@ dash.calc('market_summary', {
       counties_ranked: ranked_market.length,
       total_counties: market.length,
       pct_ranked: market.length ? Math.round((ranked_market.length / market.length) * 100) : null,
-      top25_residents: ranked_market.slice(0, 25).reduce((s, r) => s + (r.residents || 0), 0),
+      top50_residents: ranked_market.slice(0, 50).reduce((s, r) => s + (r.residents || 0), 0),
       top_geoid: top ? top.geoid : null,
       top_name: top ? `${top.county}, ${top.state}` : null,
       top_score: top ? top.score : null,
@@ -607,7 +607,7 @@ window.AX = (() => {
   return {
     WEIGHT, shares, PAYERS, UNIT, info, ages, age, ageLabel, unitText, lc, fmt, tick, density, pctText, num, c0, seq, mark, empty, statusOf,
     showTip, interact, shapesById, shapeMap, parseMix, mixString, mixItems, mixKey, aud, ageText, answers, urbanAge, surveyMix, changed, factorName,
-    selectedGeoid, marketLines, search: '', mlarge: false,
+    selectedGeoid, marketLines, search: '',
     // Stand-in age groups for a factor and age, in the order they are tried; empty when there are none.
     fillAges: (id, age) => ((AGE_FILL[id] || {})[age] || []).map((s) => s.age),
     // How a stand-in figure is described, for example "ages 65–74 figure less 12%".
