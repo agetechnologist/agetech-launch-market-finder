@@ -5,9 +5,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AgeTech Launch Market Finder</title>
-<meta name="description" content="Where should you build your next AgeTech company? Answer a few questions and see how every US county scores, using Urban Institute, Census, CMS and USDA data.">
+<meta name="description" content="Which US counties fit your AgeTech company best? Answer a few questions and see how every US county scores, using Urban Institute, Census, CMS and USDA data.">
 <meta property="og:title" content="AgeTech Launch Market Finder">
-<meta property="og:description" content="Answer a few questions about your AgeTech company and see how every US county scores as a launch market.">
+<meta property="og:description" content="Answer a few questions about your AgeTech company and see how every US county scores.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -235,9 +235,6 @@ a { color: var(--accent); }
 .lm-survey { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--cds-gap-sm); align-items: stretch; }
 .lm-q { padding: var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background-color: var(--color-panel); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .lm-q[hidden] { display: none; }
-.lm-q-foot { margin: auto 0 0; padding-top: 6px; font-size: var(--cds-font-size-caption); line-height: 1.4; color: var(--color-fg-muted); }
-.lm-fn-mark { font-size: 0.75em; line-height: 0; margin-left: 1px; }
-.lm-fn-mark a { color: inherit; text-decoration: none; }
 .lm-q-title { margin: 0 0 2px; font-weight: var(--cds-font-weight-medium); line-height: 1.35; min-height: 2.7em; }
 
 .lm-opt { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; line-height: 1.35; }
@@ -334,11 +331,11 @@ a { color: var(--accent); }
 <div class="ax" id="explorer">
   <header class="ax-head" id="header">
     <h1 class="ax-title" id="title">AgeTech Launch Market Finder</h1>
-    <p class="ax-intro" id="intro">Where should you launch your next company for the future of aging?</p>
+    <p class="ax-intro" id="intro">Which US counties fit your company best?</p>
   </header>
 
   <div class="lm-tabs" role="tablist" aria-label="Views">
-    <button type="button" class="lm-tab is-on" role="tab" id="tab-market" aria-controls="market" aria-selected="true">Find a launch market</button>
+    <button type="button" class="lm-tab is-on" role="tab" id="tab-market" aria-controls="market" aria-selected="true">Assess a market</button>
     <button type="button" class="lm-tab" role="tab" id="tab-explore" aria-controls="explore" aria-selected="false" tabindex="-1">Explore one metric</button>
     <button type="button" class="lm-tab" role="tab" id="tab-about" aria-controls="about-data" aria-selected="false" tabindex="-1">About the data</button>
   </div>
@@ -348,11 +345,10 @@ a { color: var(--accent); }
       <h2 class="lm-step-title" id="survey-title">Tell us about your company</h2>
       <div class="lm-survey" id="survey">
         <div class="lm-q" id="q-pay" role="radiogroup" aria-labelledby="q-pay-title">
-          <p class="lm-q-title" id="q-pay-title">1. Who pays for your solution?<sup class="lm-fn-mark"><a href="#fn-medicaid" aria-label="Note about Medicaid">*</a></sup></p>
+          <p class="lm-q-title" id="q-pay-title">1. Who pays for your solution?</p>
           <label class="lm-opt"><input type="radio" name="pay" value="consumer" id="pay-consumer"><span>Older adults or their families</span></label>
           <label class="lm-opt"><input type="radio" name="pay" value="senior_living" id="pay-senior_living"><span>Senior living communities</span></label>
           <label class="lm-opt"><input type="radio" name="pay" value="medicare" id="pay-medicare"><span>Medicare</span></label>
-          <p class="lm-q-foot" id="fn-medicaid">* Medicaid isn't an option here because each state sets its own rules on who qualifies and what it pays for, and county data can't see that.</p>
         </div>
         <div class="lm-q" id="q-aud" role="radiogroup" aria-labelledby="q-aud-title">
           <p class="lm-q-title" id="q-aud-title">2. Who is it mainly for?</p>
@@ -605,16 +601,14 @@ a { color: var(--accent); }
     <section class="ax-card" id="about-calc">
       <h2 id="about-calc-title">How each number is calculated</h2>
       <ul class="lm-about-notes">
-        <li><b>Where the 30-mile circle starts.</b> Each county's circle starts at its center of population: the average location of everyone who lives there, from the 2020 Census. I use these instead of geographic centers so the circle starts where people live. San Bernardino County's center of population sits about 80 miles from the middle of its land, among the cities of its southwest corner rather than out in the Mojave Desert. Connecticut's planning regions are newer than the 2020 centers, so they use a Census point near each region's middle.</li>
+        <li><b>Where the 30-mile circle starts.</b> Each county's circle starts at its center of population: the average location of everyone who lives there, from the 2020 Census. I use these instead of geographic centers so the circle starts where people live. San Bernardino County's center of population sits about 80 miles from the middle of its land, among the cities of its southwest corner rather than out in the Mojave Desert.</li>
         <li><b>Within 30 miles.</b> A county's 30-mile total adds up every county whose center is within 30 straight-line miles of its own, itself included. Each of those counties counts in full, and one just past 30 miles counts not at all. The total crosses state lines even when you show one state: Bergen County, NJ, adds up 14 counties in New Jersey and New York, Manhattan included. Senior living communities and nursing homes within 30 miles are counted the same way.</li>
         <li><b>The catch is county size.</b> Los Angeles County's center is 32 miles from Orange County's, so its 30-mile total counts only itself, as do 342 of the 3,144 counties. Treat the total as a rough service area: distance as the crow flies, not driving time.</li>
         <li><b>Per square mile.</b> Residents in the age group divided by the county's land area, water left out. It covers the county alone and averages over all of its land, so big counties with empty stretches look sparse: San Bernardino County has <b>97,162</b> residents 75–84 but only 4.8 per square mile across 20,068 square miles.</li>
         <li><b>Share of residents.</b> Residents in the age group divided by the county's total population, both on July 1, 2025.</li>
         <li><b>Growth since 2020.</b> The percent change in residents in the age group from July 1, 2020, to July 1, 2025, both from the same Census estimates release, so the two years are comparable.</li>
         <li><b>Percentiles.</b> A county's percentile on a factor compares it with every US county that has data on that factor, whatever state or filters you pick. The lowest value gets 0 and the highest 100, and counties with the same value share the percentile in the middle of their group.</li>
-        <li><b>Ties in the ranking.</b> Counties with the same fit score are ordered by residents in the age group within 30 miles, most first.</li>
         <li><b>Minimum residents.</b> Counts the county's own residents in the age group, not its 30-mile total.</li>
-        <li><b>Senior living communities per 1,000 residents 75+.</b> This factor, under "Add a factor", always divides by residents 75+, whatever age group you pick.</li>
       </ul>
     </section>
 
@@ -628,7 +622,7 @@ a { color: var(--accent); }
           <tbody>
             <tr><td><a href="https://datacatalog.urban.org/dataset/metrics-data-aging-opportunity-dashboard" target="_blank" rel="noopener">Urban Institute, Metrics Data for the AARP-Urban Institute Aging Opportunity Dashboard, released November 2026</a></td><td>2021 to 2025, varies by metric</td><td>Income, net worth, savings, debt, poverty, healthcare use, long-term care quality, and mortality, by age group</td></tr>
             <tr><td><a href="https://www.census.gov/data/datasets/time-series/demo/popest/2020s-counties-detail.html" target="_blank" rel="noopener">U.S. Census Bureau, county population estimates</a></td><td>July 1, 2025, and 2020 for growth</td><td>Residents 65–74, 75–84, and 85+ (75+ on the Explore tab), total population, and growth since 2020</td></tr>
-            <tr><td><a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">U.S. Census Bureau, 2025 Gazetteer</a></td><td>2025</td><td>Land area, for density, and a location for each Connecticut planning region</td></tr>
+            <tr><td><a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">U.S. Census Bureau, 2025 Gazetteer</a></td><td>2025</td><td>Land area, for density</td></tr>
             <tr><td><a href="https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html" target="_blank" rel="noopener">U.S. Census Bureau, 2020 centers of population</a></td><td>2020</td><td>Where each county's residents live on average, the starting point for the 30-mile totals</td></tr>
             <tr><td><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" target="_blank" rel="noopener">U.S. Census Bureau, cartographic boundary file for counties</a></td><td>2024</td><td>County outlines for the maps</td></tr>
             <tr><td><a href="https://www.census.gov/programs-surveys/cbp.html" target="_blank" rel="noopener">U.S. Census Bureau, County Business Patterns</a></td><td>2023</td><td>Senior living communities</td></tr>
@@ -638,7 +632,7 @@ a { color: var(--accent); }
           </tbody>
         </table>
       </div>
-      <p class="ax-desc">The data files behind this page are in the <a href="https://github.com/agetechnologist/agetech-launch-market-finder/tree/main/data" target="_blank" rel="noopener">project’s GitHub repository</a>. Each file includes the script that built it.</p>
+      <p class="ax-desc">The data files behind this page are in the <a href="https://github.com/agetechnologist/agetech-launch-market-finder/tree/main/data" target="_blank" rel="noopener">project’s GitHub repository</a>.</p>
     </section>
 
     <section class="ax-card" id="about-terms">
@@ -651,8 +645,7 @@ a { color: var(--accent); }
         <li><b>Metro and rural.</b> Question 4 uses USDA's Rural-Urban Continuum Codes. Metro counties are codes 1–3, and rural and small-town counties are the nonmetro codes 4–9.</li>
         <li><b>Why Medicaid isn't a payer option.</b> Medicaid is run state by state. Each state sets who qualifies, which home and community services it covers, whether managed care plans run long-term care, and what it pays. None of that shows up in county data, so a county could score well in a state that doesn't pay for your service at all. The older-adult poverty rate, which shows where people might qualify, is still available under "Add a factor".</li>
         <li><b>Regional estimates.</b> Urban’s employment and wealth figures (net worth, income, poverty, emergency savings, housing costs, and work) repeat exactly across neighboring counties, and the groups match the Census Bureau’s Public Use Microdata Areas (PUMAs), areas of at least 100,000 people. Garfield, Moffat, Rio Blanco, and Routt counties in Colorado, for example, form one PUMA and share one median net worth. About 4 in 5 counties share their median net worth with at least one other county, as many as 24 in the Texas Panhandle. Large counties, and counties a PUMA line cuts through, have their own. So on these factors, small neighboring counties can’t be told apart. Urban hasn’t yet published its method for these figures.</li>
-        <li><b>Connecticut.</b> Connecticut's planning regions have Census, CMS nursing home, business, employment, and wealth figures. Urban reports the state's other metrics for its former eight counties, which Census no longer publishes population or area for, so those metrics are blank for Connecticut.</li>
-        <li><b>Labels.</b> "Share employed" is labeled "NA" in Urban's file. It's the one employment metric in Urban's data dictionary with no other name in the file. I also corrected two misspelled labels: depressive symptoms and pneumococcal vaccine.</li>
+        <li><b>Connecticut.</b> The Census Bureau now reports Connecticut by nine planning regions instead of its eight former counties, and this tool uses the regions. Urban reports its income, wealth, employment, and food assistance (SNAP) measures for the regions. Its healthcare, long-term care, debt, and mortality measures are blank for Connecticut, mostly because Urban still reports them for the old counties. Everything from Census and the nursing home file is available. The Medicare Advantage share is blank too, as noted above. Rankings for a Medicare-paid idea leave Connecticut out, because they need one of the blank measures.</li>
       </ul>
     </section>
   </section>

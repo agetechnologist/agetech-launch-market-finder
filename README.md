@@ -1,6 +1,6 @@
 # AgeTech Launch Market Finder
 
-Where should you build your next AgeTech company? Answer a few questions and see how every US county scores as a launch market, from 0 to 100.
+Which US counties fit your AgeTech company best? Answer a few questions and see how every US county scores, from 0 to 100.
 
 Data: Urban Institute, Metrics Data for the AARP-Urban Institute Aging Opportunity Dashboard (ODC-BY 1.0); U.S. Census Bureau population estimates, Gazetteer, centers of population, County Business Patterns and county boundaries; CMS Medicare Advantage and nursing home files; USDA ERS Rural-Urban Continuum Codes. Data as of November 2026.
 
