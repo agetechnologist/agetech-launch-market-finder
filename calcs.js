@@ -1,7 +1,11 @@
 // Urban reports 85+ median net worth for only 357 counties. For the 85+ group, the 75–84 figure stands in
-// where the 85+ one is missing. Net worth only: where both exist the 85+ figure is typically just 6% lower,
-// while other measures differ far more by age (85+ median income runs about a quarter lower), so they aren't filled.
-const AGE_FILL = {median_net_worth: {'85+': '75-84'}};
+// where the 85+ one is missing, and the 65–74 figure where both are missing (tried in that order).
+// Net worth only: where both exist the 85+ figure is typically 6% lower than the 75–84 one and 12% lower
+// than the 65–74 one, while other measures differ far more by age (85+ median income runs about a quarter
+// lower), so they aren't filled.
+// Each stand-in names the age group and the factor its figure is multiplied by. Each is lowered by its
+// typical gap so it reads like an 85+ figure: the 75–84 figure by 6% and the 65–74 figure by 12%.
+const AGE_FILL = {median_net_worth: {'85+': [{age: '75-84', factor: 0.94}, {age: '65-74', factor: 0.88}]}};
 
 dash.loader('metrics', {
   description: 'The file stores each row as a list in column order to keep it small; this turns each list back into a row with named columns.',
@@ -127,7 +131,7 @@ dash.calc('factors', {
   fn: (metric_info) => {
     const AGES = '65-74, 75-84, 85+';
     const C = (id, label, unit, year, ages) => ({id, group: 'Older adults and reach (Census)', label, unit, source: 'Census', year, ages: ages || ''});
-    const B = (id, label) => ({id, group: 'Senior living and home care (Census business counts)', label, unit: label.includes('per 1,000') ? 'per1k' : 'count', source: 'Census', year: '2023', ages: ''});
+    const B = (id, label) => ({id, group: 'Senior living (Census business counts)', label, unit: label.includes('per 1,000') ? 'per1k' : 'count', source: 'Census', year: '2023', ages: ''});
     const M = (id, label, unit) => ({id, group: 'Medicare (CMS)', label, unit, source: 'CMS', year: 'Nov 2026', ages: ''});
     const N = (id, label, unit) => ({id, group: 'Nursing homes (CMS)', label, unit, source: 'CMS', year: 'Oct 2026', ages: ''});
     return [
@@ -142,8 +146,6 @@ dash.calc('factors', {
       B('senior_living', 'Senior living communities in the county'),
       B('sl_within30', 'Senior living communities within 30 miles'),
       B('sl_per_1k', 'Senior living communities per 1,000 residents 75+'),
-      B('home_care', 'Home care businesses in the county'),
-      B('hc_within30', 'Home care businesses within 30 miles'),
       M('ma_pct', 'Medicare beneficiaries in Medicare Advantage', 'pct'),
       M('medicare_eligibles', 'People eligible for Medicare', 'count'),
       N('nh_count', 'Nursing homes in the county', 'count'),
@@ -159,7 +161,7 @@ dash.calc('factors', {
 
 dash.calc('reach', {
   title: 'County reach, businesses and Medicare',
-  description: 'For each county: residents 65–74, 75–84 and 85+ (plus 65+ and 75+), senior living and home care businesses, and nursing homes in every county whose 2020 population center is within 30 straight-line miles of this county’s (Connecticut planning regions use the Census internal point); residents per square mile, their share and their growth since 2020; the Medicare Advantage share; and the USDA rural-urban code.',
+  description: 'For each county: residents 65–74, 75–84 and 85+ (plus 65+ and 75+), senior living communities, and nursing homes in every county whose 2020 population center is within 30 straight-line miles of this county’s (Connecticut planning regions use the Census internal point); residents per square mile, their share and their growth since 2020; the Medicare Advantage share; and the USDA rural-urban code.',
   inputs: ['counties', 'nursing_homes', 'businesses', 'medicare_advantage', 'rural_codes'],
   fn: (counties, nursing_homes, businesses, medicare_advantage, rural_codes) => {
     const nh = new Map(nursing_homes.map((r) => [r.geoid, r]));
@@ -175,7 +177,7 @@ dash.calc('reach', {
     const ages = ['65_74', '75_84', '85plus', '65plus', '75plus'];  // field suffixes: Urban's bands, then 65+ and 75+
     const per = (n, c) => { if (!(c.land_sqmi > 0) || n == null) return null; const v = n / c.land_sqmi; return v < 10 ? Math.round(v * 10) / 10 : Math.round(v); };
     return rows.map((c) => {
-      const sums = {sl: 0, hc: 0, nh: 0};
+      const sums = {sl: 0, nh: 0};
       ages.forEach((a) => { sums['p' + a] = 0; });
       for (let k = start(c.reach_lat - dLat); k < byLat.length && byLat[k].reach_lat <= c.reach_lat + dLat; k++) {
         const o = byLat[k];
@@ -183,7 +185,7 @@ dash.calc('reach', {
         if (2 * R * Math.asin(Math.min(1, Math.sqrt(a))) <= MILES) {
           ages.forEach((a) => { sums['p' + a] += o['pop_' + a] || 0; });
           const b = biz.get(o.geoid) || {};
-          sums.sl += b.senior_living || 0; sums.hc += b.home_care || 0;
+          sums.sl += b.senior_living || 0;
           sums.nh += (nh.get(o.geoid) || {}).nh_count || 0;
         }
       }
@@ -195,7 +197,6 @@ dash.calc('reach', {
         people_per_sqmi: c.people_per_sqmi < 10 ? c.people_per_sqmi : Math.round(c.people_per_sqmi),
         senior_living: b.senior_living || 0, sl_within30: sums.sl,
         sl_per_1k: c.pop_75plus ? Math.round(((b.senior_living || 0) / c.pop_75plus) * 1000 * 100) / 100 : null,
-        home_care: b.home_care || 0, hc_within30: sums.hc,
         ma_pct: m.ma_pct == null ? null : m.ma_pct, medicare_eligibles: m.medicare_eligibles == null ? null : m.medicare_eligibles,
         nh_count: h.nh_count || 0, nh_within30: sums.nh, nh_beds: h.nh_beds || 0,
         nh_low_staffing_pct: h.nh_low_staffing_pct == null ? null : h.nh_low_staffing_pct,
@@ -217,7 +218,7 @@ dash.calc('reach', {
 
 dash.calc('market', {
   title: 'Fit score by county',
-  description: 'Each county’s percentile against all US counties on every factor in the mix your answers set, and the weighted average of those percentiles as a 0–100 fit score. A county needs data on every High (3×) factor, and on at least two-thirds of the weight overall, to get a score. For ages 85+, median net worth uses the 75–84 figure where Urban has no 85+ one (f_ columns mark those).',
+  description: 'Each county’s percentile against all US counties on every factor in the mix your answers set, and the weighted average of those percentiles as a 0–100 fit score. A county needs data on every High (3×) factor, and on at least two-thirds of the weight overall, to get a score. For ages 85+, median net worth uses the 75–84 figure lowered 6% where Urban has no 85+ one, and the 65–74 figure lowered 12% where it has neither (f_ columns name the age group used).',
   inputs: ['factors', 'reach', 'metrics'],
   fn: (factors, reach, metrics) => {
     const p = dash.params();
@@ -235,23 +236,26 @@ dash.calc('market', {
     // Urban's figure for the same age band, or all ages when Urban has none for it.
     const urbanAge = (f) => (String(f.ages).split(', ').includes(aud) ? aud : 'All');
     const nwAge = byId.has('median_net_worth') ? urbanAge(byId.get('median_net_worth')) : 'All';
-    const fillOf = (id, age) => (AGE_FILL[id] || {})[age];
+    // Stand-in age groups for a factor and age, in the order they are tried (see AGE_FILL).
+    const fillOf = (id, age) => (AGE_FILL[id] || {})[age] || [];
     const ages = new Set([nwAge, ...used.map((it) => it.age)]);
-    [...ages].forEach((a) => Object.keys(AGE_FILL).forEach((id) => { if (fillOf(id, a)) ages.add(fillOf(id, a)); }));
+    [...ages].forEach((a) => Object.keys(AGE_FILL).forEach((id) => fillOf(id, a).forEach((alt) => ages.add(alt.age))));
     const urban = new Map();
     for (const r of metrics) if (ages.has(r.age)) urban.set(r.geoid + '|' + r.age, r);
     const shown = (v, unit) => (v == null ? null : unit === 'share' ? Math.round(v * 1000) / 10 : unit === 'per1000days' ? Math.round(v * 100) / 100 : Math.round(v));
     const key = (it) => it.id + (it.age !== 'All' ? '_' + it.age.replace('+', 'plus').replace(/[^0-9a-z]/gi, '_') : '');
-    const urbanVal = (id, age, geoid, unit) => { const r = urban.get(geoid + '|' + age); return r && r[id] != null ? shown(r[id], unit) : null; };
-    // {v, filled}: filled is true when a stand-in age group's figure was used (see AGE_FILL).
+    const urbanVal = (id, age, geoid, unit, factor = 1) => { const r = urban.get(geoid + '|' + age); return r && r[id] != null ? shown(r[id] * factor, unit) : null; };
+    // Urban's figure for the age group, or the first stand-in age group that has one.
+    // {v, filled}: filled names the stand-in age group used, or is false when none was.
+    const urbanFilled = (id, age, geoid, unit) => {
+      const v = urbanVal(id, age, geoid, unit);
+      if (v != null) return {v, filled: false};
+      for (const alt of fillOf(id, age)) { const w = urbanVal(id, alt.age, geoid, unit, alt.factor); if (w != null) return {v: w, filled: alt.age}; }
+      return {v: null, filled: false};
+    };
     const valueOf = (it, c) => {
       const f = byId.get(it.id);
-      if (f.source === 'Urban Institute') {
-        const v = urbanVal(it.id, it.age, c.geoid, f.unit);
-        const alt = fillOf(it.id, it.age);
-        if (v == null && alt) { const w = urbanVal(it.id, alt, c.geoid, f.unit); if (w != null) return {v: w, filled: true}; }
-        return {v, filled: false};
-      }
+      if (f.source === 'Urban Institute') return urbanFilled(it.id, it.age, c.geoid, f.unit);
       const field = f.ages ? it.id + '_' + suf(it.age) : it.id;
       return {v: c[field] == null ? null : c[field], filled: false};
     };
@@ -267,11 +271,7 @@ dash.calc('market', {
     });
     const total = used.reduce((s, it) => s + it.weight, 0);
     return reach.map((c) => {
-      let nwv = urbanVal('median_net_worth', nwAge, c.geoid, 'usd'), nwFilled = false;
-      if (nwv == null && fillOf('median_net_worth', nwAge)) {
-        nwv = urbanVal('median_net_worth', fillOf('median_net_worth', nwAge), c.geoid, 'usd');
-        nwFilled = nwv != null;
-      }
+      const {v: nwv, filled: nwFilled} = urbanFilled('median_net_worth', nwAge, c.geoid, 'usd');
       const row = {
         geoid: c.geoid, county: c.county, state: c.state, state_name: c.state_name, lat: c.lat, lon: c.lon,
         population: c.population, rucc: c.rucc, metro: c.metro, remote: c.remote,
@@ -355,7 +355,7 @@ window.AX = (() => {
     return out;
   };
   const PAYERS = {
-    consumer: 'older adults or their families', senior_living: 'senior living communities', home_care: 'home care agencies',
+    consumer: 'older adults or their families', senior_living: 'senior living communities',
     medicare: 'Medicare',
   };
   const num = d3.format(',');
@@ -576,7 +576,6 @@ window.AX = (() => {
     const pay = new Set(ans.pay);
     if (pay.has('consumer')) { add('median_net_worth', urbanAge('median_net_worth', a), 2); add('median_income', urbanAge('median_income', a), 1); }
     if (pay.has('senior_living')) { add('sl_within30', 'All', 3); add('senior_living', 'All', 1); }
-    if (pay.has('home_care')) { add('hc_within30', 'All', 3); add('home_care', 'All', 1); }
     if (pay.has('medicare')) {
       add('avoidable_hospitalizations', urbanAge('avoidable_hospitalizations', a), 3);
       add('annual_wellness_visit', urbanAge('annual_wellness_visit', a), 2, true);
@@ -609,6 +608,15 @@ window.AX = (() => {
     WEIGHT, shares, PAYERS, UNIT, info, ages, age, ageLabel, unitText, lc, fmt, tick, density, pctText, num, c0, seq, mark, empty, statusOf,
     showTip, interact, shapesById, shapeMap, parseMix, mixString, mixItems, mixKey, aud, ageText, answers, urbanAge, surveyMix, changed, factorName,
     selectedGeoid, marketLines, search: '', mlarge: false,
-    fillAge: (id, age) => (AGE_FILL[id] || {})[age],
+    // Stand-in age groups for a factor and age, in the order they are tried; empty when there are none.
+    fillAges: (id, age) => ((AGE_FILL[id] || {})[age] || []).map((s) => s.age),
+    // How a stand-in figure is described, for example "ages 65–74 figure less 12%".
+    fillLabel: (id, age, used) => {
+      const s = ((AGE_FILL[id] || {})[age] || []).find((x) => x.age === used);
+      const cut = s ? Math.round((1 - s.factor) * 100) : 0;
+      return `ages ${ageText(used)} figure` + (cut > 0 ? ` less ${cut}%` : '');
+    },
+    // Mark shown beside a stand-in figure: * for the first stand-in age group, † for the next.
+    fillMark: (id, age, used) => ['*', '†'][Math.max(0, ((AGE_FILL[id] || {})[age] || []).findIndex((s) => s.age === used))] || '*',
   };
 })();
