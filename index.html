@@ -601,16 +601,14 @@ a { color: var(--accent); }
     <section class="ax-card" id="about-calc">
       <h2 id="about-calc-title">How each number is calculated</h2>
       <ul class="lm-about-notes">
-        <li><b>Where the 30-mile circle starts.</b> Each county's circle starts at its center of population: the average location of everyone who lives there, from the 2020 Census. I use these instead of geographic centers so the circle starts where people live. San Bernardino County's center of population sits about 80 miles from the middle of its land, among the cities of its southwest corner rather than out in the Mojave Desert. Connecticut's planning regions are newer than the 2020 centers, so they use a Census point near each region's middle.</li>
+        <li><b>Where the 30-mile circle starts.</b> Each county's circle starts at its center of population: the average location of everyone who lives there, from the 2020 Census. I use these instead of geographic centers so the circle starts where people live. San Bernardino County's center of population sits about 80 miles from the middle of its land, among the cities of its southwest corner rather than out in the Mojave Desert.</li>
         <li><b>Within 30 miles.</b> A county's 30-mile total adds up every county whose center is within 30 straight-line miles of its own, itself included. Each of those counties counts in full, and one just past 30 miles counts not at all. The total crosses state lines even when you show one state: Bergen County, NJ, adds up 14 counties in New Jersey and New York, Manhattan included. Senior living communities and nursing homes within 30 miles are counted the same way.</li>
         <li><b>The catch is county size.</b> Los Angeles County's center is 32 miles from Orange County's, so its 30-mile total counts only itself, as do 342 of the 3,144 counties. Treat the total as a rough service area: distance as the crow flies, not driving time.</li>
         <li><b>Per square mile.</b> Residents in the age group divided by the county's land area, water left out. It covers the county alone and averages over all of its land, so big counties with empty stretches look sparse: San Bernardino County has <b>97,162</b> residents 75–84 but only 4.8 per square mile across 20,068 square miles.</li>
         <li><b>Share of residents.</b> Residents in the age group divided by the county's total population, both on July 1, 2025.</li>
         <li><b>Growth since 2020.</b> The percent change in residents in the age group from July 1, 2020, to July 1, 2025, both from the same Census estimates release, so the two years are comparable.</li>
         <li><b>Percentiles.</b> A county's percentile on a factor compares it with every US county that has data on that factor, whatever state or filters you pick. The lowest value gets 0 and the highest 100, and counties with the same value share the percentile in the middle of their group.</li>
-        <li><b>Ties in the ranking.</b> Counties with the same fit score are ordered by residents in the age group within 30 miles, most first.</li>
         <li><b>Minimum residents.</b> Counts the county's own residents in the age group, not its 30-mile total.</li>
-        <li><b>Senior living communities per 1,000 residents 75+.</b> This factor, under "Add a factor", always divides by residents 75+, whatever age group you pick.</li>
       </ul>
     </section>
 
@@ -624,7 +622,7 @@ a { color: var(--accent); }
           <tbody>
             <tr><td><a href="https://datacatalog.urban.org/dataset/metrics-data-aging-opportunity-dashboard" target="_blank" rel="noopener">Urban Institute, Metrics Data for the AARP-Urban Institute Aging Opportunity Dashboard, released November 2026</a></td><td>2021 to 2025, varies by metric</td><td>Income, net worth, savings, debt, poverty, healthcare use, long-term care quality, and mortality, by age group</td></tr>
             <tr><td><a href="https://www.census.gov/data/datasets/time-series/demo/popest/2020s-counties-detail.html" target="_blank" rel="noopener">U.S. Census Bureau, county population estimates</a></td><td>July 1, 2025, and 2020 for growth</td><td>Residents 65–74, 75–84, and 85+ (75+ on the Explore tab), total population, and growth since 2020</td></tr>
-            <tr><td><a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">U.S. Census Bureau, 2025 Gazetteer</a></td><td>2025</td><td>Land area, for density, and a location for each Connecticut planning region</td></tr>
+            <tr><td><a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">U.S. Census Bureau, 2025 Gazetteer</a></td><td>2025</td><td>Land area, for density</td></tr>
             <tr><td><a href="https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html" target="_blank" rel="noopener">U.S. Census Bureau, 2020 centers of population</a></td><td>2020</td><td>Where each county's residents live on average, the starting point for the 30-mile totals</td></tr>
             <tr><td><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" target="_blank" rel="noopener">U.S. Census Bureau, cartographic boundary file for counties</a></td><td>2024</td><td>County outlines for the maps</td></tr>
             <tr><td><a href="https://www.census.gov/programs-surveys/cbp.html" target="_blank" rel="noopener">U.S. Census Bureau, County Business Patterns</a></td><td>2023</td><td>Senior living communities</td></tr>
@@ -634,7 +632,7 @@ a { color: var(--accent); }
           </tbody>
         </table>
       </div>
-      <p class="ax-desc">The data files behind this page are in the <a href="https://github.com/agetechnologist/agetech-launch-market-finder/tree/main/data" target="_blank" rel="noopener">project’s GitHub repository</a>. Each file includes the script that built it.</p>
+      <p class="ax-desc">The data files behind this page are in the <a href="https://github.com/agetechnologist/agetech-launch-market-finder/tree/main/data" target="_blank" rel="noopener">project’s GitHub repository</a>.</p>
     </section>
 
     <section class="ax-card" id="about-terms">
