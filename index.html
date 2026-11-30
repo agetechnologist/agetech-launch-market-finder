@@ -142,8 +142,8 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <script src="vendor/d3.min.js"></script>
-<script src="config.js?v=9"></script>
-<script src="dash-runtime.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="dash-runtime.js?v=10"></script>
 </head>
 <body>
 <header class="site-header">
@@ -446,7 +446,7 @@ a { color: var(--accent); }
       <div class="ax-card-head ax-card-head-row">
         <div>
           <h2 id="market-ranking-title" data-draw="ranking-title" data-source="counties">Best-fitting counties</h2>
-          <p class="ax-desc" data-draw="ranking-desc">The table shows the top 50 by fit score, with each factor’s value. The download has the same 50 counties.</p>
+          <p class="ax-desc" data-draw="ranking-desc">The table shows the top 50 by fit score, with each factor’s value.</p>
         </div>
         <div class="lm-table-actions">
           <button type="button" class="lm-btn lm-btn-primary" id="lm-download">Download CSV</button>
@@ -647,9 +647,9 @@ a { color: var(--accent); }
   </section>
 </div>
 
-<script src="calcs.js?v=9"></script>
+<script src="calcs.js?v=10"></script>
 
-<script src="views.js?v=9"></script>
+<script src="views.js?v=10"></script>
 <footer class="site-footer" id="site-footer">
   <p>Data: Urban Institute, <a href="https://datacatalog.urban.org/dataset/metrics-data-aging-opportunity-dashboard" target="_blank" rel="noopener">Metrics Data for the AARP-Urban Institute Aging Opportunity Dashboard</a> (ODC-BY 1.0); U.S. Census Bureau <a href="https://www.census.gov/data/datasets/time-series/demo/popest/2020s-counties-detail.html" target="_blank" rel="noopener">county population estimates</a>, <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">Gazetteer</a>, <a href="https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html" target="_blank" rel="noopener">centers of population</a>, <a href="https://www.census.gov/programs-surveys/cbp.html" target="_blank" rel="noopener">County Business Patterns</a> and <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" target="_blank" rel="noopener">county boundaries</a>; CMS <a href="https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/ma-state/county-penetration" target="_blank" rel="noopener">Medicare Advantage penetration</a> and <a href="https://data.cms.gov/provider-data/dataset/4pq5-n9py" target="_blank" rel="noopener">nursing home provider data</a>; USDA Economic Research Service <a href="https://www.ers.usda.gov/data-products/rural-urban-continuum-codes" target="_blank" rel="noopener">Rural-Urban Continuum Codes</a>. See "About the data" for years and definitions.</p>
   <p>Data as of November 2026. Built for <a href="https://www.agetech-ventures.com/">AgeTech Ventures</a>.</p>

@@ -74,7 +74,10 @@ dash.draw('ranking-title', (el) => {
 });
 // How many counties the ranking table shows.
 const TABLE_ROWS = 50;
-// The line under the heading says which counties the table holds, and that the download has the same ones.
+// The counties the ranking table shows, out of the current ranking. The CSV download uses this same list,
+// so the file always matches the table.
+const tableRows = (ranked) => ranked.slice(0, TABLE_ROWS);
+// The line under the heading says which counties the table holds.
 dash.draw('ranking-desc', (el) => {
   const r = dash.data('ranked_market');
   const n = r.status === 'ok' && r.data ? r.data.length : null;
@@ -82,8 +85,7 @@ dash.draw('ranking-desc', (el) => {
   const shows = n != null && n <= TABLE_ROWS
     ? (n === 1 ? 'the one ranked county' : `all ${n} ranked counties by fit score`)
     : `the top ${TABLE_ROWS} by fit score`;
-  el.textContent = `The table shows ${shows}, with each factor\u2019s value.`
-    + (n != null && n > TABLE_ROWS ? ` The download has the same ${TABLE_ROWS} counties.` : '');
+  el.textContent = `The table shows ${shows}, with each factor\u2019s value.`;
 });
 
 dash.draw('state-select', (sel) => {
@@ -477,11 +479,11 @@ const marketColumns = () => {
 };
 
 /* ---------- Download the ranking as a CSV ---------- */
-// The counties shown in the table (the top TABLE_ROWS of the current ranking), with each factor's value and points.
+// The counties shown in the table (see tableRows), with each factor's value and points.
 const rankingCsv = () => {
   const r = dash.data('ranked_market');
   if (r.status !== 'ok' || !r.data) return null;
-  const rows = r.data.slice(0, TABLE_ROWS);
+  const rows = tableRows(r.data);
   const unitNote = (f) => (f.unit === 'usd' ? ' ($)' : f.unit === 'share' || f.unit === 'pct' ? ' (%)' : AX.UNIT[f.unit] ? ` (${AX.UNIT[f.unit].trim()})` : '');
   const head = [], get = [];
   marketColumns().forEach((c) => {
@@ -563,7 +565,7 @@ dash.draw('market-body', (tb) => {
   };
   if (r.status === 'error') { msg('The ranking couldn’t load its data. Reload the page to try again.'); return; }
   if (r.status !== 'ok' || !r.data) { tb.replaceChildren(); return; }
-  const rows = r.data.slice(0, TABLE_ROWS);
+  const rows = tableRows(r.data);
   if (!rows.length) { msg('No county meets these filters.'); return; }
   const g = AX.selectedGeoid(r.data);
   tb.replaceChildren(...rows.map((d) => {
