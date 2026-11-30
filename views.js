@@ -1,3 +1,129 @@
+/* ---------- Shareable link ---------- */
+// The answers, filters and any custom weights are kept in the page address (?pay=...&aud=...), so a refresh
+// keeps them and a copied link opens the same ranking. Anyone can type an address, so every value read from
+// it is checked against a fixed list or pattern before it is used, and anything else is ignored.
+const LINK = (() => {
+  const DEF = (window.DASH_CONFIG || {}).params || {};
+  const oneOf = (...ok) => (v) => (ok.includes(v) ? v : undefined);
+  const numOf = (...ok) => (v) => (ok.includes(v) ? Number(v) : undefined);
+  // Name in the address -> [page setting, check that returns the value to use or undefined].
+  const READ = {
+    pay: ['pay', (v) => (oneOf('consumer', 'senior_living', 'medicare')(v) ? [v] : undefined)],
+    aud: ['aud', oneOf('65-74', '75-84', '85+')],
+    reach: ['reach', oneOf('home', 'site', 'remote')],
+    medicare: ['medicare', oneOf('ma', 'traditional', 'both')],
+    area: ['area', oneOf('any', 'metro', 'rural')],
+    state: ['state', (v) => (/^[A-Z]{2}$/.test(v) ? v : undefined)],
+    floor: ['mfloor', numOf('0', '1000', '5000', '25000')],
+    county: ['county', (v) => (/^\d{5}$/.test(v) ? v : undefined)],
+    mix: ['mix', (v) => AX.mixString(AX.parseMix(String(v).slice(0, 2000)).slice(0, 25)) || undefined],
+    // Explore one metric
+    metric: ['metric', (v) => (/^[a-z0-9_]{1,64}$/.test(v) ? v : undefined)],
+    age: ['age', oneOf('All', '50-64', '65+', '65-74', '75-84', '75+', '85+')],
+    x: ['xaxis', oneOf('people_per_sqmi', 'pct_75plus', 'median_age')],
+    order: ['order', oneOf('desc', 'asc')],
+    minpop: ['minpop', numOf('0', '1000', '5000', '25000')],
+  };
+  const got = {};
+  try {
+    const q = new URLSearchParams(location.search);
+    Object.entries(READ).forEach(([name, [param, check]]) => {
+      if (!q.has(name)) return;
+      const v = check(q.get(name));
+      if (v !== undefined) got[param] = v;
+    });
+  } catch (e) { /* an address that can't be read is treated as a plain visit */ }
+  // A link that carries answers opens straight to its ranking. Without answers, the ranking's other
+  // settings are ignored too, so a visitor never gets filters or weights they can't see were set.
+  const opened = ['pay', 'aud', 'reach', 'area'].some((k) => got[k] !== undefined);
+  if (!opened) ['medicare', 'state', 'mfloor', 'county', 'mix'].forEach((k) => { delete got[k]; });
+  const customMix = got.mix !== undefined;
+  if (Object.keys(got).length) dash.setParams(got);
+  if (opened && !customMix) dash.setParams({mix: AX.surveyMix(AX.answers())});
+  if (opened) {
+    document.querySelectorAll('#results').forEach((r) => { r.hidden = false; });
+    document.querySelectorAll('#reveal-row').forEach((r) => { r.hidden = true; });
+  }
+
+  // Write the current choices back to the address. Other parts of the address (a campaign tag, the tab) are kept.
+  const write = () => {
+    // Until the data is in there is nothing to check the choices against, so the address stays as it arrived.
+    const rk = dash.data('ranked_market');
+    if (rk.status !== 'ok' || !rk.data) return;
+    const p = dash.params(), q = new URLSearchParams(location.search);
+    Object.keys(READ).forEach((k) => q.delete(k));
+    const res = document.getElementById('results');
+    if (res && !res.hidden) {
+      const ans = AX.answers();
+      if (ans.pay[0]) q.set('pay', ans.pay[0]);
+      q.set('aud', ans.aud);
+      q.set('reach', ans.reach);
+      if (ans.pay.includes('medicare')) q.set('medicare', ans.medicare);
+      q.set('area', ans.area);
+      if (p.state) q.set('state', p.state);
+      if (Number(p.mfloor) !== Number(DEF.mfloor)) q.set('floor', String(Number(p.mfloor) || 0));
+      if (p.county && rk.data.some((r) => r.geoid === p.county)) q.set('county', p.county);
+      if (AX.changed()) q.set('mix', AX.mixString(AX.mixItems()));
+    }
+    if (p.metric && p.metric !== DEF.metric) q.set('metric', p.metric);
+    if (p.age && p.age !== DEF.age) q.set('age', p.age);
+    if (p.xaxis && p.xaxis !== DEF.xaxis) q.set('x', p.xaxis);
+    if (p.order && p.order !== DEF.order) q.set('order', p.order);
+    if (Number(p.minpop) !== Number(DEF.minpop)) q.set('minpop', String(Number(p.minpop) || 0));
+    // Keep @ : , ~ readable; they are safe in this part of an address. A plus sign stays encoded.
+    const s = q.toString().replace(/%40/g, '@').replace(/%3A/gi, ':').replace(/%2C/gi, ',').replace(/%7E/gi, '~');
+    const url = location.pathname + (s ? '?' + s : '') + location.hash;
+    if (url === location.pathname + location.search + location.hash) return;
+    try { history.replaceState(null, '', url); } catch (e) { /* the address just stays as it was */ }
+  };
+
+  // Once the data is in, check what the link asked for against it, then keep the address up to date.
+  let checked = false;
+  dash.onData(() => {
+    const fc = dash.data('factors'), c = dash.data('counties');
+    if (!checked && fc.status === 'ok' && c.status === 'ok') {
+      checked = true;
+      const p = dash.params(), fix = {};
+      if (p.state && !c.data.some((r) => r.state === p.state)) fix.state = '';
+      if (customMix) {
+        // Keep only factors the tool offers, each once, with an age group that factor has.
+        const byId = new Map(fc.data.map((f) => [f.id, f])), seen = new Set();
+        const items = AX.mixItems().filter((it) => {
+          const f = byId.get(it.id), k = it.id + '@' + it.age;
+          if (!f || seen.has(k) || !(it.age === 'All' || String(f.ages).split(', ').includes(it.age))) return false;
+          seen.add(k);
+          return true;
+        });
+        const s = AX.mixString(items) || AX.surveyMix(AX.answers());
+        if (s !== p.mix) fix.mix = s;
+      } else if (opened) {
+        const s = AX.surveyMix(AX.answers());
+        if (s !== p.mix) fix.mix = s;
+      }
+      if (Object.keys(fix).length) dash.setParams(fix);
+    }
+    write();
+  });
+
+  // "Copy link" puts the current address on the clipboard.
+  document.querySelectorAll('#lm-copy-link').forEach((b) => {
+    const label = b.textContent;
+    let timer = null;
+    b.addEventListener('click', async () => {
+      write();
+      let ok = false;
+      try { await navigator.clipboard.writeText(location.href); ok = true; } catch (e) { ok = false; }
+      document.querySelectorAll('#lm-copy-msg').forEach((m) => { m.hidden = ok; });
+      document.querySelectorAll('#lm-copy-status').forEach((m) => { m.textContent = ok ? 'Link copied.' : ''; });
+      if (!ok) return;
+      b.textContent = 'Link copied';
+      clearTimeout(timer);
+      timer = setTimeout(() => { b.textContent = label; document.querySelectorAll('#lm-copy-status').forEach((m) => { m.textContent = ''; }); }, 2500);
+    });
+  });
+  return {write};
+})();
+
 /* ---------- Tabs ---------- */
 (() => {
   const show = (id, link) => {
@@ -600,6 +726,19 @@ dash.draw('fill-note', (el) => {
   el.textContent = `${marks} Urban reports 85+ median net worth for only 357 counties, so the 75–84 figure stands in elsewhere, and the 65–74 figure where a county has neither. Each is lowered by its typical gap to the 85+ figure.`;
 });
 
+// A county cell: the name, with its state tucked in for narrow screens, where the State column is hidden
+// so that rank, county and the main number fit without scrolling sideways.
+const countyCell = (td, d) => {
+  const name = document.createElement('span');
+  name.className = 'ax-cell-county';
+  const st = document.createElement('span');
+  st.className = 'ax-cell-state';
+  st.textContent = ',\u00a0' + d.state; // no-break space: a wrapped name never leaves the state alone on a line
+  name.append(d.county, st);
+  td.dataset.field = 'county';
+  td.append(name);
+};
+
 dash.draw('market-head', (thead) => {
   const cols = marketColumns();
   const tr = document.createElement('tr');
@@ -640,8 +779,9 @@ dash.draw('market-body', (tb) => {
     tr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
     cols.forEach((c) => {
       const td = document.createElement('td');
+      td.dataset.field = c.field;
       if (c.num) td.className = 'ax-num';
-      td.append(c.fmt(d[c.field]));
+      if (c.field === 'county') countyCell(td, d); else td.append(c.fmt(d[c.field]));
       if (c.fill && d[c.fill]) {
         const mk = document.createElement('span');
         mk.className = 'lm-fill-mark';
@@ -916,10 +1056,13 @@ dash.draw('ranking-body', (tb) => {
   tb.replaceChildren(...rows.map((d) => {
     const tr = document.createElement('tr');
     tr.dataset.key = d.geoid;
+    const county = document.createElement('td'), state = cell(d.state);
+    countyCell(county, d);
+    state.dataset.field = 'state';
     tr.append(
       cell(AX.num(d.rank), 'ax-num'),
-      cell(d.county),
-      cell(d.state),
+      county,
+      state,
       cell(AX.fmt(d.value, i), 'ax-num'),
       cell(AX.num(d.pop_75plus), 'ax-num'),
       cell(AX.pctText(d.pct_75plus), 'ax-num'),
@@ -930,3 +1073,19 @@ dash.draw('ranking-body', (tb) => {
     return tr;
   }));
 });
+
+/* ---------- Tables that scroll sideways fade at the edge that has more to show ---------- */
+(() => {
+  const mark = (w) => {
+    const more = w.scrollWidth - w.clientWidth;
+    w.classList.toggle('more-left', more > 1 && w.scrollLeft > 1);
+    w.classList.toggle('more-right', more > 1 && w.scrollLeft < more - 1);
+  };
+  document.querySelectorAll('.ax-table-wrap').forEach((w) => {
+    w.addEventListener('scroll', () => mark(w), {passive: true});
+    // Re-check when the table is revealed, redrawn with other columns, or the page width changes.
+    const ro = new ResizeObserver(() => mark(w));
+    ro.observe(w);
+    w.querySelectorAll('table').forEach((t) => ro.observe(t));
+  });
+})();
