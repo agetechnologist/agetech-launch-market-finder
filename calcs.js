@@ -572,19 +572,34 @@ window.AX = (() => {
       const it = items.find((x) => x.id === id && x.age === age && x.low === Boolean(low));
       if (it) it.weight = Math.min(3, it.weight + weight); else items.push({id, age, low: Boolean(low), weight});
     };
+    // The survey takes one payer at a time. Each default mix answers up to three questions:
+    //   does the county suit the payer, how many customers are in reach (set by how you reach them),
+    //   and, for home visits, how close together residents live.
+    // A 30-mile total already includes the county itself. So when customers are reached in person the
+    // 30-mile total is the size measure (High), and the county's own count stays in only at Low weight,
+    // to rank a metro's main county ahead of its small neighbors.
     const a = ans.aud, cen = a;
     const pay = new Set(ans.pay);
+    const inPerson = ans.reach === 'home' || ans.reach === 'site';
     if (pay.has('consumer')) { add('median_net_worth', urbanAge('median_net_worth', a), 2); add('median_income', urbanAge('median_income', a), 1); }
-    if (pay.has('senior_living')) { add('sl_within30', 'All', 3); add('senior_living', 'All', 1); }
+    if (pay.has('senior_living')) {
+      // The communities are the customers, so communities are the size measure, not resident counts.
+      // Net worth is here because senior living is mostly paid for privately.
+      add('median_net_worth', urbanAge('median_net_worth', a), 2);
+      if (inPerson) { add('sl_within30', 'All', 3); add('senior_living', 'All', 1); } else add('senior_living', 'All', 3);
+    }
     if (pay.has('medicare')) {
       add('avoidable_hospitalizations', urbanAge('avoidable_hospitalizations', a), 3);
-      add('annual_wellness_visit', urbanAge('annual_wellness_visit', a), 2, true);
       if (ans.medicare === 'ma') add('ma_pct', 'All', 3);
       if (ans.medicare === 'traditional') add('ma_pct', 'All', 2, true);
     }
-    add('residents', cen, 2);
-    if (ans.reach === 'home') { add('within30', cen, 3); add('per_sqmi', cen, 3); }
-    if (ans.reach === 'site') add('within30', cen, 3);
+    // Residents are the size measure for every payer. Senior living counts communities instead,
+    // except for home visits, where staff travel to residents, so residents are counted too.
+    if (!pay.has('senior_living') || ans.reach === 'home') {
+      if (inPerson) { add('within30', cen, 3); add('residents', cen, 1); } else add('residents', cen, 2);
+    }
+    // Home visits mean travel between residents, so density counts for every payer.
+    if (ans.reach === 'home') add('per_sqmi', cen, 3);
     return mixString(items);
   };
   const changed = () => mixString(mixItems()) !== mixString(parseMix(surveyMix(answers())));
