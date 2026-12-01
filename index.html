@@ -142,8 +142,8 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <script src="vendor/d3.min.js"></script>
-<script src="config.js?v=12"></script>
-<script src="dash-runtime.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="dash-runtime.js?v=13"></script>
 </head>
 <body>
 <header class="site-header">
@@ -340,6 +340,7 @@ a { color: var(--accent); }
 .lm-cell-track { height: 3px; margin-top: 4px; margin-left: auto; width: 100%; min-width: 3.5rem; border-radius: 2px; background-color: var(--cds-chart-grid); overflow: hidden; }
 .lm-cell-bar { height: 100%; }
 .lm-about-list, .lm-about-notes { margin: 0; padding-left: 1.3em; display: grid; gap: var(--cds-gap-sm); line-height: 1.5; }
+.lm-about-list ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .lm-about-notes b { font-weight: var(--cds-font-weight-medium); }
 .lm-about-table td { white-space: normal; vertical-align: top; line-height: 1.45; }
 .lm-about-table td:first-child { min-width: 13rem; }
@@ -623,7 +624,14 @@ a { color: var(--accent); }
       <h2 id="about-score-title">How the fit score works</h2>
       <ol class="lm-about-list">
         <li>Your answers pick the factors that matter for your company and how much each one counts: Low counts once (1&times;), Medium twice (2&times;), and High three times (3&times;). A factor's share of the score is its weight divided by the total. For example, one High, two Medium, and one Low factor add up to 8, so the High factor is 3 of 8, or <b>38%</b> of the score. You can change any of this under "Change weights or add a factor".</li>
-        <li>For each factor, every US county gets a percentile from 0 to 100: where it stands against every other county. Where less is better, such as few annual wellness visits, the percentile is flipped.</li>
+        <li>The starting factors answer up to three questions.
+          <ul>
+            <li><b>Does the county suit your payer?</b> When older adults or their families pay, the starting factors are median net worth and median income. Senior living also starts with median net worth, since most residents pay for senior living privately. Medicare starts with avoidable hospitalizations, plus the Medicare Advantage share when you pick Medicare Advantage (more is better) or traditional Medicare (less is better).</li>
+            <li><b>How many customers are in reach?</b> When you reach customers in person, at their homes or at a place they come to, the 30-mile total carries the weight (High). A 30-mile total already includes the county itself, so the county's own count stays in only at Low, which ranks a metro's main county ahead of its small neighbors. When you reach customers remotely, the county's own count is the measure. When senior living communities are the only payer, communities are counted instead of residents.</li>
+            <li><b>How close together do they live?</b> For home visits, residents per square mile is added at High, unless senior living communities are the only payer.</li>
+          </ul>
+        </li>
+        <li>For each factor, every US county gets a percentile from 0 to 100: where it stands against every other county. Where less is better, such as Medicare Advantage share when traditional Medicare pays, the percentile is flipped.</li>
         <li>The fit score is the weighted average of those percentiles. A county needs data on every High (3&times;) factor, and on at least two-thirds of the weight overall, to get a score. When a lower-weight factor has no data, the score uses the others, and the county's profile says which one is missing.</li>
         <li>The filters (state, minimum residents, and metro or rural) narrow the ranking. They don't change any county's score, so a 90 means the same thing in every view.</li>
       </ol>
@@ -671,7 +679,7 @@ a { color: var(--accent); }
       <ul class="lm-about-notes">
         <li><b>Age groups.</b> The survey uses Urban Institute's own age groups (65–74, 75–84, and 85+), so every factor describes the same people: Census counts and Urban's money and health figures for the ages you pick. Each factor's label names the ages it uses. The Explore tab shows residents 75+ (75–84 plus 85+).</li>
         <li><b>Net worth for ages 85+.</b> Urban reports 85+ median net worth for only 357 counties. For the 85+ group, the score uses the 75–84 figure where the 85+ one is missing, marked with an asterisk, and the 65–74 figure where a county has neither, marked with a dagger (†). Net worth runs lower at 85+, so each stand-in is lowered before it is used: the 75–84 figure by 6% and the 65–74 figure by 12%. Those cuts are the typical gap across the 357 counties where Urban publishes both figures. The gap is not the same everywhere. It runs from about 2% in the least wealthy third of areas to about 20% in the wealthiest third, and the counties that need a stand-in are mostly smaller and less wealthy. So the 65–74 stand-in may come out a little low.</li>
-        <li><b>Senior living communities.</b> Senior living combines two Census business categories: assisted living facilities and continuing care retirement communities. The count is of business locations with paid staff, so a 200-unit community and a 20-unit one each count once. Businesses that Census lists only statewide are left out. Census also leaves out any county where a category has fewer than three locations, so a county shown with 0 may have 1 or 2, and the 30-mile totals can miss them too.</li>
+        <li><b>Senior living communities.</b> Senior living combines two Census business categories: assisted living facilities and continuing care retirement communities. The count is of business locations with paid staff, so a 200-unit community and a 20-unit one each count once. Businesses that Census lists only statewide are left out. Census also leaves out any county where a category has fewer than three locations, so a county shown with 0 may have 1 or 2, and the 30-mile totals can miss them too. Counts also differ a lot by state. Washington and Oregon show about 3 communities per 1,000 residents 75+, and New York and New Jersey about 0.4, against 0.9 nationally. Some of that gap may come from how each state licenses small care homes, which this data can't separate from a real difference in supply. So comparisons across states are rougher than comparisons within one.</li>
         <li><b>Medicare Advantage share.</b> Medicare Advantage enrollees divided by everyone eligible for Medicare in the county, at all ages. The November 2026 CMS file leaves out Alaska and Connecticut while their county codes are updated, and blanks counties with 10 or fewer enrollees.</li>
         <li><b>Metro and rural.</b> Question 4 uses USDA's Rural-Urban Continuum Codes. Metro counties are codes 1–3, and rural and small-town counties are the nonmetro codes 4–9.</li>
         <li><b>Why Medicaid isn't a payer option.</b> Medicaid is run state by state. Each state sets who qualifies, which home and community services it covers, whether managed care plans run long-term care, and what it pays. None of that shows up in county data, so a county could score well in a state that doesn't pay for your service at all. The older-adult poverty rate, which shows where people might qualify, is still available under "Add a factor".</li>
@@ -682,9 +690,9 @@ a { color: var(--accent); }
   </section>
 </div>
 
-<script src="calcs.js?v=12"></script>
+<script src="calcs.js?v=13"></script>
 
-<script src="views.js?v=12"></script>
+<script src="views.js?v=13"></script>
 <footer class="site-footer" id="site-footer">
   <p>Data: Urban Institute, <a href="https://datacatalog.urban.org/dataset/metrics-data-aging-opportunity-dashboard" target="_blank" rel="noopener">Metrics Data for the AARP-Urban Institute Aging Opportunity Dashboard</a> (ODC-BY 1.0); U.S. Census Bureau <a href="https://www.census.gov/data/datasets/time-series/demo/popest/2020s-counties-detail.html" target="_blank" rel="noopener">county population estimates</a>, <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">Gazetteer</a>, <a href="https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html" target="_blank" rel="noopener">centers of population</a>, <a href="https://www.census.gov/programs-surveys/cbp.html" target="_blank" rel="noopener">County Business Patterns</a> and <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" target="_blank" rel="noopener">county boundaries</a>; CMS <a href="https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/ma-state/county-penetration" target="_blank" rel="noopener">Medicare Advantage penetration</a> and <a href="https://data.cms.gov/provider-data/dataset/4pq5-n9py" target="_blank" rel="noopener">nursing home provider data</a>; USDA Economic Research Service <a href="https://www.ers.usda.gov/data-products/rural-urban-continuum-codes" target="_blank" rel="noopener">Rural-Urban Continuum Codes</a>. See "About the data" for years and definitions.</p>
   <p>Data as of November 2026. Built for <a href="https://www.agetech-ventures.com/">AgeTech Ventures</a>.</p>
