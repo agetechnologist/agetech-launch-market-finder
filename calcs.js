@@ -593,8 +593,9 @@ window.AX = (() => {
       if (ans.medicare === 'ma') add('ma_pct', 'All', 3);
       if (ans.medicare === 'traditional') add('ma_pct', 'All', 2, true);
     }
-    // Residents are the size measure for every payer except senior living.
-    if (!pay.has('senior_living')) {
+    // Residents are the size measure for every payer. Senior living counts communities instead,
+    // except for home visits, where staff travel to residents, so residents are counted too.
+    if (!pay.has('senior_living') || ans.reach === 'home') {
       if (inPerson) { add('within30', cen, 3); add('residents', cen, 1); } else add('residents', cen, 2);
     }
     // Home visits mean travel between residents, so density counts for every payer.
