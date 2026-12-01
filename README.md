@@ -12,6 +12,27 @@ Data: Urban Institute, Metrics Data for the AARP-Urban Institute Aging Opportuni
 - `data/` holds the files the page loads.
 - `tools/build_explorer_data.py` rebuilds everything in `data/` from the raw Census, CMS, USDA and Urban Institute files listed at the top of the script. Each data file also carries a copy of this script in its metadata.
 
+## Shareable links
+
+Once a visitor presses "Show my best markets", the page address carries their choices. A refresh keeps them, and a copied link opens straight to the same ranking. The "Copy link" button above the table copies the address.
+
+| In the address | What it sets | Values |
+| --- | --- | --- |
+| `pay` | Who pays | `consumer`, `senior_living`, `medicare` |
+| `aud` | Age group | `65-74`, `75-84`, `85+` (write the plus sign as `%2B`) |
+| `reach` | How customers are reached | `home`, `site`, `remote` |
+| `medicare` | Kind of Medicare, with `pay=medicare` | `ma`, `traditional`, `both` |
+| `area` | Where to operate | `any`, `metro`, `rural` |
+| `state` | State filter | two-letter code, for example `FL` |
+| `floor` | Minimum residents in the age group | `0`, `1000`, `5000`, `25000` (left out at 1000) |
+| `county` | Selected county | five-digit FIPS code |
+| `mix` | Custom weights, present only when they differ from the suggested mix | `factor@age:weight` items separated by commas; `~low` after the age means less is better |
+| `metric`, `age`, `x`, `order`, `minpop` | The "Explore one metric" tab's choices | present only when changed |
+
+Example: `?pay=medicare&aud=85%2B&reach=home&medicare=ma&area=metro&state=FL`
+
+A link needs at least one of the four answers (`pay`, `aud`, `reach`, `area`) to open the ranking; without one, the other ranking settings are ignored. The page checks every value against a fixed list or pattern, ignores anything else, and only ever shows values as plain text. Other parts of an address, such as `utm_source`, are kept. If you rename an answer's value in `calcs.js`, update the list at the top of `views.js` too, or old links with that value will fall back to the default.
+
 ## Security policy
 
 `index.html` starts with a Content-Security-Policy tag. The browser runs scripts only from this site, and blocks inline scripts. No script loads from another site: d3 is served from `vendor/`. If you add anything that loads from another site (analytics, an embed, other fonts), add its address to that tag, or the browser will block it. Blocked items show up in the browser console as lines starting with "Refused to".

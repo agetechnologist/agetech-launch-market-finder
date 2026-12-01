@@ -142,8 +142,8 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <script src="vendor/d3.min.js"></script>
-<script src="config.js?v=10"></script>
-<script src="dash-runtime.js?v=10"></script>
+<script src="config.js?v=12"></script>
+<script src="dash-runtime.js?v=12"></script>
 </head>
 <body>
 <header class="site-header">
@@ -212,12 +212,38 @@ a { color: var(--accent); }
 .ax-input { font: inherit; color: var(--color-fg); background-color: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; width: 12rem; max-width: 100%; min-width: 0; }
 .ax-input:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
 .ax-table-wrap { overflow-x: auto; }
+.ax-table-wrap:focus-visible { outline: 2px solid var(--color-fg); outline-offset: -2px; }
+/* A table wider than its box fades out at whichever edge has more columns to scroll to. */
+.ax-table-wrap.more-left, .ax-table-wrap.more-right {
+  --fade-l: 0px; --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
+.ax-table-wrap.more-left { --fade-l: 24px; }
+.ax-table-wrap.more-right { --fade-r: 24px; }
 .ax-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ax-table th { text-align: left; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); border-bottom: 1px solid var(--color-border-line); padding: 8px 10px; vertical-align: bottom; }
 .ax-table td { padding: 7px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
 .ax-table .ax-num { text-align: right; }
 .ax-table th.ax-num { max-width: 9rem; white-space: normal; }
 .ax-table td.ax-msg { white-space: normal; color: var(--color-fg-muted); }
+.ax-cell-state { display: none; }
+@media (max-width: 640px) {
+  /* Phones: the state joins the county name and its column goes, so rank, county and the main number fit on screen.
+     --county-rest is everything else across the screen: page and card padding, the rank and number columns, and
+     about 30px of the next column, which shows faded as the cue that the table scrolls sideways. */
+  .ax-table { --county-rest: 196px; }
+  #ranking-table { --county-rest: 247px; }
+  .ax-table [data-field="state"] { display: none; }
+  .ax-cell-state { display: inline; }
+  .ax-cell-county { display: inline-block; width: max-content; max-width: max(6rem, calc(100vw - var(--county-rest))); white-space: normal; }
+  .ax-table th, .ax-table td { padding-left: 6px; padding-right: 6px; }
+  .ax-table th:first-child, .ax-table td:first-child { padding-left: 0; }
+  /* Factor headings get room to wrap onto fewer lines, so the heading row is not mostly empty space. */
+  #market-table th.ax-num { min-width: 6.5rem; }
+  #market-table th[data-field="rank"], #market-table th[data-field="score"] { min-width: 0; }
+}
+@media print { .ax-table-wrap { -webkit-mask-image: none !important; mask-image: none !important; } }
 .ax-table tbody tr.lm-row { cursor: pointer; }
 .ax-table tbody tr.lm-row:hover td { background-color: color-mix(in oklab, var(--color-fg) 5%, transparent); }
 .ax-table tbody tr.is-selected td { background-color: color-mix(in oklab, var(--color-fg) 9%, transparent); }
@@ -242,6 +268,9 @@ a { color: var(--accent); }
 .lm-reveal { display: flex; justify-content: flex-start; padding-top: var(--cds-gap-sm); }
 .lm-btn-big { font-size: var(--cds-font-size-body); padding: 10px 20px; }
 .lm-results { scroll-margin-top: 12px; }
+.lm-loading { margin: 0; padding: var(--cds-pad-md); border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); color: var(--color-fg-muted); }
+.lm-loading:empty { display: none; }
+.lm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .lm-score { padding: var(--cds-pad-lg); border: 1.5px solid var(--accent, #8b5cc4); border-radius: var(--cds-radius); background-color: var(--color-panel); scroll-margin-top: 12px; }
 .lm-score-list { list-style: disc; margin: 0; padding-left: 1.2em; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--cds-gap-sm) var(--cds-gap-xl); }
 .lm-score-list li { line-height: 1.45; }
@@ -377,12 +406,13 @@ a { color: var(--accent); }
       </div>
     </div>
 
+    <p class="lm-sr" id="lm-status" role="status" data-draw="load-status"></p>
     <div class="ax lm-results" id="results" hidden>
     <section class="lm-step lm-score" id="score-step" aria-labelledby="score-title">
-      <h2 class="lm-step-title" id="score-title">Your custom market score</h2>
+      <h2 class="lm-step-title" id="score-title" tabindex="-1">Your custom market score</h2>
       <p class="ax-desc lm-score-intro">Every US county gets a score from 0 to 100, built from the factors below. The percentage next to each factor is its share of the score.</p>
       <ul class="lm-score-list" data-draw="score-bullets" data-source="factors"></ul>
-      <p class="ax-desc lm-recipe-lead">Your answers set a starting point. There are 55 factors in all under "Add a factor", from nursing home staffing and senior living supply to medical debt and avoidable hospitalizations, and the right mix depends on exactly what your product does and who it serves.</p>
+      <p class="ax-desc lm-recipe-lead">Your answers set a starting point. There are <span data-draw="factor-count" data-source="factors">53</span> factors in all under "Add a factor", from nursing home staffing and senior living supply to medical debt and avoidable hospitalizations, and the right mix depends on exactly what your product does and who it serves.</p>
       <details class="lm-recipe" id="recipe">
         <summary><span class="lm-sum-label">Change weights or add a factor</span></summary>
         <div class="lm-recipe-body">
@@ -391,6 +421,8 @@ a { color: var(--accent); }
         </div>
       </details>
     </section>
+
+    <p class="lm-loading" id="lm-loading" data-draw="load-note" data-source="market_summary"></p>
 
     <div class="lm-scope" id="scope-row" role="group" aria-label="Which counties to show">
       <label for="lm-state">Show counties in</label>
@@ -412,9 +444,9 @@ a { color: var(--accent); }
         <p class="ax-kpi-note"><span data-draw="mk-pct" data-source="market_summary" data-field="pct_ranked" data-row="0">—</span>% of all <span data-draw="mk-total" data-source="market_summary" data-field="total_counties" data-row="0">—</span> US counties have a score and meet your filters</p>
       </div>
       <div class="ax-card ax-kpi" id="mkpi-top50">
-        <p class="ax-kpi-label">Residents <span data-draw="age-label">—</span> in the top 50</p>
+        <p class="ax-kpi-label">Residents <span data-draw="age-label">—</span> in <span data-draw="mk-top50-label" data-source="market_summary">the top 50</span></p>
         <p class="ax-kpi-value"><span class="dash-skeleton" data-draw="mk-top50" data-source="market_summary" data-field="top50_residents" data-row="0">—</span></p>
-        <p class="ax-kpi-note">across the 50 best-fitting counties</p>
+        <p class="ax-kpi-note" data-draw="mk-top50-note" data-source="market_summary">across the 50 best-fitting counties</p>
       </div>
     </section>
 
@@ -449,11 +481,14 @@ a { color: var(--accent); }
           <p class="ax-desc" data-draw="ranking-desc">The table shows the top 50 by fit score, with each factor’s value.</p>
         </div>
         <div class="lm-table-actions">
+          <button type="button" class="lm-btn" id="lm-copy-link">Copy link</button>
           <button type="button" class="lm-btn lm-btn-primary" id="lm-download">Download CSV</button>
+          <span class="lm-sr" id="lm-copy-status" role="status"></span>
+          <p class="lm-download-msg" id="lm-copy-msg" hidden>The link couldn’t be copied. Copy the address from your browser’s address bar instead.</p>
           <p class="lm-download-msg" id="lm-download-msg" hidden>The download didn’t start. Try again, or get the data files from the <a href="https://github.com/agetechnologist/agetech-launch-market-finder/tree/main/data" target="_blank" rel="noopener">project’s GitHub repository</a>.</p>
         </div>
       </div>
-      <div class="ax-table-wrap">
+      <div class="ax-table-wrap" role="region" aria-labelledby="market-ranking-title" tabindex="0">
         <table class="ax-table" id="market-table" data-source="ranked_market" data-row-key="geoid" aria-labelledby="market-ranking-title">
           <thead data-draw="market-head"></thead>
           <tbody data-draw="market-body"></tbody>
@@ -562,7 +597,7 @@ a { color: var(--accent); }
           </div>
         </div>
       </div>
-      <div class="ax-table-wrap">
+      <div class="ax-table-wrap" role="region" aria-labelledby="ranking-title" tabindex="0">
         <table class="ax-table" id="ranking-table" data-source="ranked" data-row-key="geoid" aria-labelledby="ranking-title">
           <thead>
             <tr>
@@ -610,7 +645,7 @@ a { color: var(--accent); }
 
     <section class="ax-card" id="about-sources">
       <h2 id="about-sources-title">Where the numbers come from</h2>
-      <div class="ax-table-wrap">
+      <div class="ax-table-wrap" role="region" aria-labelledby="about-sources-title" tabindex="0">
         <table class="ax-table lm-about-table" aria-labelledby="about-sources-title">
           <thead>
             <tr><th>Source</th><th>Data year</th><th>What it adds</th></tr>
@@ -647,9 +682,9 @@ a { color: var(--accent); }
   </section>
 </div>
 
-<script src="calcs.js?v=10"></script>
+<script src="calcs.js?v=12"></script>
 
-<script src="views.js?v=10"></script>
+<script src="views.js?v=12"></script>
 <footer class="site-footer" id="site-footer">
   <p>Data: Urban Institute, <a href="https://datacatalog.urban.org/dataset/metrics-data-aging-opportunity-dashboard" target="_blank" rel="noopener">Metrics Data for the AARP-Urban Institute Aging Opportunity Dashboard</a> (ODC-BY 1.0); U.S. Census Bureau <a href="https://www.census.gov/data/datasets/time-series/demo/popest/2020s-counties-detail.html" target="_blank" rel="noopener">county population estimates</a>, <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener">Gazetteer</a>, <a href="https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html" target="_blank" rel="noopener">centers of population</a>, <a href="https://www.census.gov/programs-surveys/cbp.html" target="_blank" rel="noopener">County Business Patterns</a> and <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html" target="_blank" rel="noopener">county boundaries</a>; CMS <a href="https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/ma-state/county-penetration" target="_blank" rel="noopener">Medicare Advantage penetration</a> and <a href="https://data.cms.gov/provider-data/dataset/4pq5-n9py" target="_blank" rel="noopener">nursing home provider data</a>; USDA Economic Research Service <a href="https://www.ers.usda.gov/data-products/rural-urban-continuum-codes" target="_blank" rel="noopener">Rural-Urban Continuum Codes</a>. See "About the data" for years and definitions.</p>
   <p>Data as of November 2026. Built for <a href="https://www.agetech-ventures.com/">AgeTech Ventures</a>.</p>
