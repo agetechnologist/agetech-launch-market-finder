@@ -572,23 +572,20 @@ window.AX = (() => {
       const it = items.find((x) => x.id === id && x.age === age && x.low === Boolean(low));
       if (it) it.weight = Math.min(3, it.weight + weight); else items.push({id, age, low: Boolean(low), weight});
     };
-    // Each default mix answers up to three questions with factors that measure different things:
-    //   who can pay (set by the payer), how many customers are in reach (set by how you reach them),
-    //   and, for home visits, how close together they live.
+    // The survey takes one payer at a time. Each default mix answers up to three questions:
+    //   does the county suit the payer, how many customers are in reach (set by how you reach them),
+    //   and, for home visits, how close together residents live.
     // A 30-mile total already includes the county itself. So when customers are reached in person the
     // 30-mile total is the size measure (High), and the county's own count stays in only at Low weight,
     // to rank a metro's main county ahead of its small neighbors.
     const a = ans.aud, cen = a;
     const pay = new Set(ans.pay);
     const inPerson = ans.reach === 'home' || ans.reach === 'site';
-    // Net worth is the ability-to-pay measure for families and for senior living. It goes in once, at
-    // Medium, even when both pay, so choosing both never turns it into a factor a county must have.
-    if (pay.has('consumer') || pay.has('senior_living')) add('median_net_worth', urbanAge('median_net_worth', a), 2);
-    if (pay.has('consumer')) add('median_income', urbanAge('median_income', a), 1);
+    if (pay.has('consumer')) { add('median_net_worth', urbanAge('median_net_worth', a), 2); add('median_income', urbanAge('median_income', a), 1); }
     if (pay.has('senior_living')) {
-      // The communities are the customers, so they are the size measure and resident counts stay out.
-      // Net worth (added above) is the one factor here that is not a count: senior living is mostly
-      // paid for privately.
+      // The communities are the customers, so communities are the size measure, not resident counts.
+      // Net worth is here because senior living is mostly paid for privately.
+      add('median_net_worth', urbanAge('median_net_worth', a), 2);
       if (inPerson) { add('sl_within30', 'All', 3); add('senior_living', 'All', 1); } else add('senior_living', 'All', 3);
     }
     if (pay.has('medicare')) {
@@ -596,11 +593,12 @@ window.AX = (() => {
       if (ans.medicare === 'ma') add('ma_pct', 'All', 3);
       if (ans.medicare === 'traditional') add('ma_pct', 'All', 2, true);
     }
-    // Residents are the size measure for every payer except senior living on its own.
-    if (!(pay.size === 1 && pay.has('senior_living'))) {
+    // Residents are the size measure for every payer except senior living.
+    if (!pay.has('senior_living')) {
       if (inPerson) { add('within30', cen, 3); add('residents', cen, 1); } else add('residents', cen, 2);
-      if (ans.reach === 'home') add('per_sqmi', cen, 3);
     }
+    // Home visits mean travel between residents, so density counts for every payer.
+    if (ans.reach === 'home') add('per_sqmi', cen, 3);
     return mixString(items);
   };
   const changed = () => mixString(mixItems()) !== mixString(parseMix(surveyMix(answers())));
